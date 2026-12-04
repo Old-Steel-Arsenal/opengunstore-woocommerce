@@ -1,3 +1,5 @@
 plugin/*.zip
 *.zip
 .DS_Store
+/CLAUDE.md
+/AGENTS.md
