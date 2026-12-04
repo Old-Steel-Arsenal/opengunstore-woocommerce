@@ -1,0 +1,129 @@
+/* =============================================================
+   center-console.css — Drop-ship Center (Dropship → Console).
+   Loaded ONLY on that screen, on top of ffl-ds-tokens (shared vars +
+   atoms). WordPress core classes (widefat, button, notice) do most of
+   the work; this file adds the page's own pieces (.ffl-dc-*).
+   ============================================================= */
+
+/* The page is not a card inside an order screen: zero the metabox shell. */
+.ffl-ds--page { background: transparent; border: 0; padding: 0; max-width: 1400px; }
+.ffl-ds--page h2 { font-size: 15px; margin: var(--ds-s6) 0 var(--ds-s3); }
+.ffl-ds--page h3 { font-size: 13px; margin: var(--ds-s5) 0 var(--ds-s3); }
+.ffl-ds--page .nav-tab-wrapper { margin-bottom: var(--ds-s4); }
+.ffl-dc-pane { min-height: 120px; }
+.ffl-dc-flash .notice { margin: 0 0 var(--ds-s4); }
+.ffl-dc-muted { color: var(--ds-muted); font-size: 12px; }
+.ffl-dc-bad { color: var(--ds-red); font-size: 12px; }
+.ffl-dc-warn { color: var(--ds-amber); }
+.ffl-dc-hint { color: var(--ds-amber); font-size: 12px; }
+.ffl-dc-danger.button-link { color: var(--ds-red); }
+
+/* ---- overview ---------------------------------------------- */
+.ffl-dc-verdict {
+  border-left: 4px solid var(--ds-line-strong); background: var(--ds-card);
+  padding: var(--ds-s4) var(--ds-s5); border-radius: var(--ds-r);
+}
+.ffl-dc-verdict.is-ok { border-left-color: var(--ds-green-rule); }
+.ffl-dc-verdict.is-warn { border-left-color: var(--ds-amber-rule); background: var(--ds-amber-bg); }
+.ffl-dc-verdict ul { margin: var(--ds-s3) 0 0 var(--ds-s5); list-style: disc; }
+.ffl-dc-tiles { display: flex; flex-wrap: wrap; gap: var(--ds-s3); margin: var(--ds-s3) 0; }
+.ffl-dc-tile {
+  background: var(--ds-card); border: 1px solid var(--ds-line); border-radius: var(--ds-r);
+  padding: var(--ds-s3) var(--ds-s4); min-width: 120px;
+}
+.ffl-dc-tile b { display: block; font-size: 20px; font-variant-numeric: tabular-nums; }
+.ffl-dc-tile span { color: var(--ds-muted); font-size: 12px; }
+.ffl-dc-strip { margin: 0; }
+.ffl-dc-strip li {
+  background: var(--ds-card); border: 1px solid var(--ds-line); border-radius: var(--ds-r);
+  padding: var(--ds-s3) var(--ds-s4); margin-bottom: var(--ds-s2);
+}
+
+/* ---- status pill ------------------------------------------- */
+.ffl-dc-pill {
+  display: inline-block; font-size: 11px; font-weight: 600; line-height: 1.7;
+  border: 1px solid; border-radius: 10px; padding: 0 8px; white-space: nowrap;
+}
+.ffl-dc-pill.is-ok   { color: var(--ds-green); background: var(--ds-green-bg); border-color: var(--ds-green-rule); }
+.ffl-dc-pill.is-warn { color: var(--ds-amber); background: var(--ds-amber-bg); border-color: var(--ds-amber-rule); }
+.ffl-dc-pill.is-bad  { color: var(--ds-red);   background: var(--ds-red-bg);   border-color: var(--ds-red-rule); }
+.ffl-dc-pill.is-off  { color: var(--ds-ink-2); background: var(--ds-zebra);    border-color: var(--ds-line-strong); }
+
+/* ---- products ---------------------------------------------- */
+.ffl-dc-seg { display: inline-flex; gap: var(--ds-s1); margin-bottom: var(--ds-s3); }
+.ffl-dc-filters { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-s2); margin-bottom: var(--ds-s3); }
+.ffl-dc-filters input[type=number] { width: 80px; }
+.ffl-dc-range { white-space: nowrap; }
+.ffl-dc-bulk {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-s2);
+  background: var(--ds-card); border: 1px solid var(--ds-line); border-radius: var(--ds-r);
+  padding: var(--ds-s2) var(--ds-s3); margin-bottom: var(--ds-s3);
+}
+.ffl-dc-bulk input[type=number] { width: 130px; }
+.ffl-dc-table td.num, .ffl-dc-table th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.ffl-dc-table .ffl-dc-title { font-weight: 600; text-align: left; }
+.ffl-dc-table tr.is-current td { background: var(--ds-blue-bg); }
+.ffl-dc-tags { display: flex; flex-wrap: wrap; gap: var(--ds-s1); margin-top: 2px; }
+.ffl-dc-tags span {
+  font-size: 11px; color: var(--ds-ink-2); background: var(--ds-zebra);
+  border: 1px solid var(--ds-line); border-radius: var(--ds-r-sm); padding: 0 5px;
+}
+.ffl-dc-offers { margin: 0; }
+.ffl-dc-offers li { margin: 0; }
+.ffl-dc-offers li.is-out { color: var(--ds-muted); text-decoration: line-through; }
+.ffl-dc-offers li.is-out .ffl-dc-muted { text-decoration: none; }
+.ffl-dc-pager { display: flex; align-items: center; gap: var(--ds-s2); margin-top: var(--ds-s3); }
+
+/* ---- product detail ---------------------------------------- */
+.ffl-dc-head { display: flex; gap: var(--ds-s4); align-items: flex-start; }
+.ffl-dc-head img { border: 1px solid var(--ds-line); border-radius: var(--ds-r-sm); background: #fff; }
+.ffl-dc-head h2 { margin-top: 0; }
+.ffl-dc-actions { display: flex; flex-wrap: wrap; gap: var(--ds-s2); margin: var(--ds-s3) 0; }
+.ffl-dc-edit { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--ds-s3); margin-bottom: var(--ds-s3); }
+.ffl-dc-edit input[type=number] { width: 110px; }
+.ffl-dc-ladder { margin: 0 0 var(--ds-s3) var(--ds-s5); }
+.ffl-dc-ladder li { margin: 2px 0; }
+.ffl-dc-ladder li > span:first-child { display: inline-block; min-width: 170px; font-weight: 600; }
+.ffl-dc-ladder li.is-never, .ffl-dc-ladder li.is-skip { color: var(--ds-muted); }
+.ffl-dc-ladder li.is-win { color: var(--ds-ink); }
+.ffl-dc-history { margin: 0; }
+.ffl-dc-history li { margin: 0 0 var(--ds-s1); }
+
+/* ---- rules / settings forms -------------------------------- */
+.ffl-dc-rule, form[data-form=pricing], form[data-form=stock] { max-width: 100%; }
+.ffl-dc-rule {
+  background: var(--ds-card); border: 1px solid var(--ds-line); border-radius: var(--ds-r);
+  padding: var(--ds-s4) var(--ds-s5); margin-top: var(--ds-s4);
+}
+.ffl-dc-rule h2 { margin-top: 0; }
+.ffl-dc-rule fieldset { margin: var(--ds-s3) 0; }
+.ffl-dc-rule legend { font-weight: 600; margin-bottom: var(--ds-s1); }
+.ffl-dc-rule fieldset label { margin-right: var(--ds-s4); white-space: nowrap; }
+.ffl-dc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: var(--ds-s3) var(--ds-s5); margin: var(--ds-s3) 0; }
+.ffl-dc-pairs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 782px) { .ffl-dc-pairs { grid-template-columns: 1fr; } }
+.ffl-dc-field { display: flex; flex-direction: column; gap: 2px; }
+.ffl-dc-field > span { font-weight: 600; }
+.ffl-dc-field small { color: var(--ds-muted); }
+.ffl-dc-field textarea, .ffl-dc-field input[type=text], .ffl-dc-field select { width: 100%; }
+.ffl-dc-rulebar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-s2);
+  background: var(--ds-blue-bg); border: 1px solid var(--ds-line); border-radius: var(--ds-r);
+  padding: var(--ds-s2) var(--ds-s3); margin-top: var(--ds-s2);
+}
+.ffl-dc-rulebar > span { flex: 1 1 280px; }
+.ffl-dc-scroll { overflow-x: auto; }
+.ffl-dc-compact td, .ffl-dc-compact th { padding: 4px; }
+.ffl-dc-compact input[type=number] { width: 64px; }
+.ffl-dc-compact input[type=text] { width: 96px; }
+.ffl-dc-compact select { max-width: 130px; }
+.ffl-dc-table input[type=number] { max-width: 90px; }
+.ffl-dc-savebar {
+  position: sticky; bottom: 0; background: #f0f0f1; padding: var(--ds-s3) 0; margin: var(--ds-s4) 0 0;
+  border-top: 1px solid var(--ds-line);
+}
+details summary { cursor: pointer; }
+
+/* Picked brands / departments on a listing rule. */
+.ffl-dc-chip { display: inline-block; margin: 0 4px 4px 0; padding: 2px 8px; border: 1px solid #c3c4c7; border-radius: 12px; background: #fff; }
+.ffl-dc-chip .button-link { text-decoration: none; }

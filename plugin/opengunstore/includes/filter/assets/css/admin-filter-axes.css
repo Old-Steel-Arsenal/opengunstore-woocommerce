@@ -1,0 +1,12 @@
+.fcpf-axes-table { max-width: 760px; margin-bottom: 12px; }
+.fcpf-axes-table .fcpf-handle-col { width: 24px; }
+.fcpf-axes-table .fcpf-handle { cursor: grab; color: #888; text-align: center; width: 24px; }
+.fcpf-axes-table tbody tr.fcpf-axis-row { cursor: move; }
+/* Inside the row, only the chrome drags — the fields stay ordinary controls. */
+.fcpf-axes-table tbody tr.fcpf-axis-row input[type=text] { cursor: text; }
+.fcpf-axes-table tbody tr.fcpf-axis-row input[type=checkbox] { cursor: pointer; }
+.fcpf-axes-table tr.fcpf-axis-dragging { display: table; background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.18); }
+.fcpf-axes-table tr.fcpf-axis-placeholder td { background: #f0f0f1; border: 1px dashed #c3c4c7; }
+.fcpf-axes-table tr.fcpf-row-deleted td { opacity: .45; text-decoration: line-through; }
+.fcpf-axes-add { margin: 8px 0; }
+.fcpf-axes-table code { background: #f0f0f1; padding: 1px 5px; border-radius: 3px; }

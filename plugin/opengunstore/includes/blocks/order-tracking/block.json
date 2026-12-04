@@ -1,0 +1,16 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/block.json",
+  "apiVersion": 3,
+  "name": "osa/order-tracking",
+  "title": "Order Tracking",
+  "category": "osa",
+  "icon": "location",
+  "description": "Guest order lookup + status board (form, stepper, items, shipping & tracking, totals). ShipStation-backed; served by ffl-core.",
+  "textdomain": "opengunstore",
+  "supports": {
+    "html": false,
+    "multiple": false
+  },
+  "style": "file:./style.css",
+  "render": "file:./render.php"
+}

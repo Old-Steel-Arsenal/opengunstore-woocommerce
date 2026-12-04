@@ -1,0 +1,65 @@
+/* "Ask about this gun": a button under the buy row that opens an inline form. */
+.osa-ask {
+	margin: 16px 0;
+	max-width: 460px;
+}
+
+.osa-ask__form {
+	margin-top: 12px;
+}
+
+/* Fields and labels follow the We Buy Guns form (sell-form.css): mono, 1px ink border, square corners. */
+.osa-ask__form p {
+	margin: 0 0 14px;
+}
+
+.osa-ask__form label {
+	display: block;
+	margin-bottom: 6px;
+	font-family: var(--osa-f-mono, 'IBM Plex Mono', ui-monospace, 'Menlo', monospace);
+	font-size: 10px;
+	font-weight: 400;
+	letter-spacing: 0.22em;
+	text-transform: uppercase;
+	color: var(--osa-steel-1, #5A5A5A);
+}
+
+.osa-ask__form input[type="text"],
+.osa-ask__form input[type="email"],
+.osa-ask__form input[type="tel"],
+.osa-ask__form textarea {
+	box-sizing: border-box;
+	width: 100%;
+	max-width: 100%;
+	padding: 9px 11px;
+	border: 1px solid var(--osa-ink, #0A0A0A);
+	border-radius: 0;
+	background: var(--osa-paper, #FFFFFF);
+	color: var(--osa-ink, #0A0A0A);
+	font-family: var(--osa-f-mono, 'IBM Plex Mono', ui-monospace, 'Menlo', monospace);
+	font-size: 14px;
+}
+
+.osa-ask__form textarea {
+	min-height: 96px;
+	resize: vertical;
+	line-height: 1.5;
+}
+
+.osa-ask__form input:focus,
+.osa-ask__form textarea:focus {
+	outline: 2px solid var(--osa-ink, #0A0A0A);
+	outline-offset: 0;
+}
+
+.osa-ask__msg:empty {
+	display: none;
+}
+
+.osa-ask__msg.is-success {
+	color: #166534;
+}
+
+.osa-ask__msg.is-error {
+	color: #b91c1c;
+}

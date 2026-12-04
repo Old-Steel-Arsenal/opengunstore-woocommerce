@@ -1,0 +1,102 @@
+/* OpenGunstore — frontend widget styles. */
+
+.ffl-core-widget {
+	border: 1px solid #ddd;
+	padding: 16px;
+	margin: 16px 0;
+	background: #fafafa;
+}
+
+.ffl-core-widget h3 {
+	margin-top: 0;
+}
+
+.ffl-core-intro {
+	margin-top: 0;
+}
+
+.ffl-core-search-row {
+	display: flex;
+	gap: 8px;
+	flex-wrap: wrap;
+	align-items: flex-end;
+}
+
+.ffl-core-search-row label {
+	display: flex;
+	flex-direction: column;
+	font-size: 13px;
+}
+
+.ffl-core-search-row input[type="text"],
+.ffl-core-search-row select {
+	min-width: 140px;
+}
+
+.ffl-core-status {
+	margin: 8px 0;
+	font-weight: 600;
+	min-height: 1.2em;
+}
+
+.ffl-core-results {
+	list-style: none;
+	padding: 0;
+	margin: 0;
+	max-height: 360px;
+	overflow-y: auto;
+}
+
+.ffl-core-result {
+	border: 1px solid #ddd;
+	margin-bottom: 4px;
+	padding: 0;
+	background: #fff;
+}
+
+.ffl-core-result.is-selected {
+	border-color: var(--ogs-accent, #2a7);
+	background: #f0fff0;
+}
+
+.ffl-core-pick {
+	background: none;
+	border: none;
+	padding: 8px;
+	text-align: left;
+	cursor: pointer;
+	width: 100%;
+	font: inherit;
+	color: inherit;
+}
+
+.ffl-core-pick:hover {
+	background: #f0f0f0;
+}
+
+.ffl-core-result.is-selected .ffl-core-pick:hover {
+	background: #e6ffe6;
+}
+
+/* Narrow viewports (phones): stack the search fields full-width instead of
+   letting them wrap into a cramped, misaligned grid. */
+@media (max-width: 600px) {
+	.ffl-core-search-row {
+		flex-direction: column;
+		align-items: stretch;
+		gap: 10px;
+	}
+
+	.ffl-core-search-row label {
+		width: 100%;
+	}
+
+	.ffl-core-search-row input[type="text"],
+	.ffl-core-search-row select,
+	.ffl-core-search-row > button {
+		width: 100%;
+		min-width: 0;
+		box-sizing: border-box;
+		padding: 8px 10px;
+	}
+}

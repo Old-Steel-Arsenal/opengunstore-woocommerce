@@ -1,0 +1,10 @@
+node_modules/
+uploads/
+vendor/
+.phpunit.result.cache
+.phpunit.cache/
+composer.lock
+*.log
+.idea/
+.vscode/
+.wp-env.override.json

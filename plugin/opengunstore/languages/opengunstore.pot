@@ -1,0 +1,4201 @@
+# Copyright (C) 2026 Anji
+# This file is distributed under the GPL-2.0-or-later.
+msgid ""
+msgstr ""
+"Project-Id-Version: OpenGunstore 1.3.0\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/opengunstore\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"POT-Creation-Date: 2026-12-04T01:05:24+00:00\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"X-Generator: WP-CLI 2.12.0\n"
+"X-Domain: opengunstore\n"
+
+#. Plugin Name of the plugin
+#: opengunstore.php
+#: admin/class-settings-page.php:85
+#: admin/class-settings-page.php:86
+msgid "OpenGunstore"
+msgstr ""
+
+#. Plugin URI of the plugin
+#: opengunstore.php
+msgid "https://github.com/Old-Steel-Arsenal/opengunstore-woocommerce"
+msgstr ""
+
+#. Description of the plugin
+#: opengunstore.php
+msgid "FFL dealer search at checkout, split shipping for mixed carts, signed FFL copies and per-firearm serial numbers for WooCommerce."
+msgstr ""
+
+#. Author of the plugin
+#: opengunstore.php
+msgid "Anji"
+msgstr ""
+
+#: admin/class-admin-rest.php:91
+msgid "This page has been open too long. Reload it and try again."
+msgstr ""
+
+#: admin/class-admin-rest.php:94
+#: includes/pos/class-connection-route.php:82
+msgid "Sorry, you are not allowed to do that."
+msgstr ""
+
+#: admin/class-admin-rest.php:347
+msgid "Only an administrator can change the connection settings."
+msgstr ""
+
+#: admin/class-admin-rest.php:367
+msgid "Some settings were not saved. Fix the marked fields and save again."
+msgstr ""
+
+#: admin/class-admin-rest.php:404
+msgid "Enter a value."
+msgstr ""
+
+#: admin/class-admin-rest.php:407
+msgid "That value is not valid here."
+msgstr ""
+
+#: admin/class-admin-rest.php:510
+msgid "Checkout & compliance"
+msgstr ""
+
+#: admin/class-admin-rest.php:512
+msgid "FFL checkout"
+msgstr ""
+
+#: admin/class-admin-rest.php:512
+msgid "Dealer search, in-store pickup and split shipping for mixed carts."
+msgstr ""
+
+#: admin/class-admin-rest.php:513
+msgid "Order compliance"
+msgstr ""
+
+#: admin/class-admin-rest.php:513
+msgid "Signed FFL copies, serial numbers and state restrictions on each order."
+msgstr ""
+
+#: admin/class-admin-rest.php:519
+#: admin/class-settings-page.php:222
+msgid "Catalog"
+msgstr ""
+
+#: admin/class-admin-rest.php:521
+msgid "Sidebar and toolbar filters on shop pages."
+msgstr ""
+
+#: admin/class-admin-rest.php:522
+msgid "Titles, descriptions, schema and redirects."
+msgstr ""
+
+#: admin/class-admin-rest.php:523
+msgid "Hide prices below MAP and take price inquiries."
+msgstr ""
+
+#: admin/class-admin-rest.php:528
+msgid "Operations"
+msgstr ""
+
+#: admin/class-admin-rest.php:530
+msgid "Distributor products and orders through the POS."
+msgstr ""
+
+#: admin/class-admin-rest.php:531
+msgid "A Track an Order page and one email per shipment."
+msgstr ""
+
+#: admin/class-admin-rest.php:532
+msgid "A form for customers selling you a firearm."
+msgstr ""
+
+#: admin/class-admin-rest.php:533
+msgid "One clean style for every WooCommerce email."
+msgstr ""
+
+#: admin/class-admin-rest.php:534
+msgid "Hides user names and turns off XML-RPC."
+msgstr ""
+
+#: admin/class-admin-rest.php:539
+#: admin/class-settings-page.php:224
+msgid "Marketing"
+msgstr ""
+
+#: admin/class-admin-rest.php:541
+msgid "Purchases sent to Google Analytics from the server."
+msgstr ""
+
+#: admin/class-admin-rest.php:542
+msgid "Asks at checkout how the customer found you."
+msgstr ""
+
+#: admin/class-admin-rest.php:543
+msgid "Email signup forms and the new subscriber coupon."
+msgstr ""
+
+#: admin/class-admin-rest.php:544
+msgid "Asks buyers for a Google review a week after the order completes."
+msgstr ""
+
+#: admin/class-admin-rest.php:545
+msgid "Emails shoppers when a sold-out item returns."
+msgstr ""
+
+#: admin/class-admin-rest.php:546
+msgid "Emails subscribers what just arrived."
+msgstr ""
+
+#: admin/class-admin-rest.php:547
+msgid "Adds web buyers and POS customers to FluentCRM."
+msgstr ""
+
+#: admin/class-admin-rest.php:548
+msgid "Sends abandoned carts to FluentCRM."
+msgstr ""
+
+#: admin/class-admin-rest.php:549
+msgid "Records when marketing emails are opened."
+msgstr ""
+
+#: admin/class-admin-rest.php:581
+msgid "That feature is always on."
+msgstr ""
+
+#: admin/class-admin-rest.php:597
+msgid "Only an administrator can test the connection."
+msgstr ""
+
+#: admin/class-attention.php:84
+msgid "Show all orders"
+msgstr ""
+
+#: admin/class-attention.php:91
+msgid "Orders with no dealer"
+msgstr ""
+
+#: admin/class-attention.php:92
+msgid "Completed orders missing serial numbers"
+msgstr ""
+
+#: admin/class-attention.php:93
+msgid "Orders without a signed FFL copy"
+msgstr ""
+
+#: admin/class-center-ajax.php:97
+msgid "That is not something this page can do."
+msgstr ""
+
+#: admin/class-center-ajax.php:153
+msgid "The POS does not have the Drop-ship Center: install the Drop-ship extension on the POS (Settings → Extensions), then reload this page."
+msgstr ""
+
+#: admin/class-center-ajax.php:155
+#: includes/dropship/class-console-proxy.php:378
+msgid "The Drop-ship extension is turned off on the POS. A manager can turn it on under Settings → Extensions."
+msgstr ""
+
+#: admin/class-center-ajax.php:157
+msgid "The POS connection is not set up. An administrator can fill it in under Dropship → Settings."
+msgstr ""
+
+#: admin/class-center-ajax.php:159
+msgid "The POS refused the request: the API key on Dropship → Settings does not have the drop-ship roles. Ask an administrator to check the key."
+msgstr ""
+
+#. translators: %s: the transport's own error, e.g. a timeout.
+#: admin/class-center-ajax.php:162
+#, php-format
+msgid "The POS did not answer. Check that it is up, then try again. (%s)"
+msgstr ""
+
+#: admin/class-console-ajax.php:51
+msgid "Unsupported console action."
+msgstr ""
+
+#: admin/class-console-ajax.php:156
+msgid "Last reported by the POS — reconnect to act on it."
+msgstr ""
+
+#: admin/class-dropship-console.php:64
+msgid "Dropship"
+msgstr ""
+
+#: admin/class-dropship-console.php:157
+msgid "Loading sourcing options…"
+msgstr ""
+
+#: admin/class-dropship-console.php:161
+msgid "The dropship console needs JavaScript."
+msgstr ""
+
+#: admin/class-dropship-menu.php:98
+#: admin/class-dropship-menu.php:135
+#: admin/class-dropship-menu.php:137
+msgid "Drop-ship Center"
+msgstr ""
+
+#: admin/class-dropship-menu.php:99
+#: includes/dropship/class-listing-column.php:86
+msgid "Drop-ship"
+msgstr ""
+
+#: admin/class-dropship-menu.php:109
+msgid "Overview"
+msgstr ""
+
+#: admin/class-dropship-menu.php:110
+msgid "Products"
+msgstr ""
+
+#: admin/class-dropship-menu.php:111
+msgid "Listing rules"
+msgstr ""
+
+#: admin/class-dropship-menu.php:112
+msgid "Pricing"
+msgstr ""
+
+#: admin/class-dropship-menu.php:113
+msgid "Stock"
+msgstr ""
+
+#: admin/class-dropship-menu.php:114
+msgid "Log"
+msgstr ""
+
+#: admin/class-dropship-menu.php:148
+msgid "The Drop-ship Center needs JavaScript."
+msgstr ""
+
+#: admin/class-filter-settings-page.php:37
+#: admin/class-filter-settings-page.php:38
+#: admin/class-filter-settings-page.php:242
+msgid "Product Filter"
+msgstr ""
+
+#: admin/class-filter-settings-page.php:74
+msgid "Filter behavior"
+msgstr ""
+
+#: admin/class-filter-settings-page.php:80
+msgid "Enable shop filter"
+msgstr ""
+
+#: admin/class-filter-settings-page.php:88
+msgid "Filter sections"
+msgstr ""
+
+#: admin/class-filter-settings-page.php:101
+msgid "Render the filter sidebar + toolbar on the shop archive"
+msgstr ""
+
+#: admin/class-filter-settings-page.php:133
+#: includes/filter/admin-columns.php:67
+#: admin/app/build/index.js:13
+msgid "Label"
+msgstr ""
+
+#: admin/class-filter-settings-page.php:134
+#: includes/seo/admin/Redirects_Page.php:114
+#: includes/seo/admin/Redirects_Page.php:200
+msgid "Source"
+msgstr ""
+
+#: admin/class-filter-settings-page.php:135
+msgid "Show"
+msgstr ""
+
+#: admin/class-filter-settings-page.php:136
+#: admin/class-map-admin-page.php:511
+#: includes/seo/admin/Redirects_Page.php:244
+msgid "Delete"
+msgstr ""
+
+#: admin/class-filter-settings-page.php:169
+msgid "— choose a source —"
+msgstr ""
+
+#: admin/class-filter-settings-page.php:176
+msgid "Label (optional)"
+msgstr ""
+
+#: admin/class-filter-settings-page.php:178
+msgid "Add filter"
+msgstr ""
+
+#: admin/class-filter-settings-page.php:196
+msgid "missing"
+msgstr ""
+
+#: admin/class-map-admin-page.php:83
+#: admin/class-map-admin-page.php:84
+#: admin/class-map-admin-page.php:128
+msgid "MAP Pricing"
+msgstr ""
+
+#: admin/class-map-admin-page.php:118
+#: includes/seo/admin/Dashboard_Page.php:55
+#: includes/seo/admin/Redirects_Page.php:51
+#: includes/seo/admin/Settings_Page.php:74
+msgid "You do not have permission to access this page."
+msgstr ""
+
+#: admin/class-map-admin-page.php:123
+msgid "Rules"
+msgstr ""
+
+#: admin/class-map-admin-page.php:124
+#: admin/class-settings-page.php:96
+#: admin/class-settings-page.php:225
+#: admin/app/build/index.js:13
+msgid "Settings"
+msgstr ""
+
+#: admin/class-map-admin-page.php:125
+msgid "Logs"
+msgstr ""
+
+#: admin/class-map-admin-page.php:154
+msgid "MAP rules saved. Products of the brands that changed are re-pushed by the POS in the background."
+msgstr ""
+
+#: admin/class-map-admin-page.php:155
+msgid "Texts saved. The brand rules did not change."
+msgstr ""
+
+#: admin/class-map-admin-page.php:156
+msgid "Settings saved."
+msgstr ""
+
+#: admin/class-map-admin-page.php:157
+msgid "Quote email resent."
+msgstr ""
+
+#: admin/class-map-admin-page.php:158
+msgid "Log deleted."
+msgstr ""
+
+#: admin/class-map-admin-page.php:159
+msgid "The email could not be sent. Check the site's mail setup."
+msgstr ""
+
+#: admin/class-map-admin-page.php:160
+msgid "A brand can only belong to one MAP rule. Nothing was saved to the POS; the texts were saved."
+msgstr ""
+
+#: admin/class-map-admin-page.php:161
+msgid "The brand rules were changed elsewhere (POS or Drop-ship Center) after this page was opened. Nothing was saved to the POS; the texts were saved. Check the rules below and save again."
+msgstr ""
+
+#: admin/class-map-admin-page.php:162
+msgid "The POS did not save the brand rules; the texts were saved."
+msgstr ""
+
+#: admin/class-map-admin-page.php:163
+msgid "The From address is not a valid email, so it was cleared. The rest was saved."
+msgstr ""
+
+#: admin/class-map-admin-page.php:198
+msgid "Could not read the brand rules from the POS, so they cannot be changed right now. The texts can still be saved."
+msgstr ""
+
+#: admin/class-map-admin-page.php:206
+msgid "Manufacturers"
+msgstr ""
+
+#: admin/class-map-admin-page.php:210
+msgid "Search manufacturers…"
+msgstr ""
+
+#: admin/class-map-admin-page.php:211
+msgid "Search manufacturers"
+msgstr ""
+
+#: admin/class-map-admin-page.php:225
+msgid "No manufacturers found."
+msgstr ""
+
+#: admin/class-map-admin-page.php:226
+msgid "Applies to:"
+msgstr ""
+
+#: admin/class-map-admin-page.php:226
+msgid "No manufacturers selected"
+msgstr ""
+
+#: admin/class-map-admin-page.php:228
+msgid "No brands found: the website has no brand terms and the distributor catalogs did not answer."
+msgstr ""
+
+#: admin/class-map-admin-page.php:238
+msgid "Custom description"
+msgstr ""
+
+#: admin/class-map-admin-page.php:242
+msgid "Shown above the add-to-cart button on the product page. Blank = nothing."
+msgstr ""
+
+#: admin/class-map-admin-page.php:243
+msgid "Shown on the product page in place of the add-to-cart button. Blank = the text shown greyed out."
+msgstr ""
+
+#: admin/class-map-admin-page.php:248
+msgid "Archive button text"
+msgstr ""
+
+#: admin/class-map-admin-page.php:252
+msgid "Shown where the price would be, on the product page and in the shop and search lists. Also used for any other product whose price shows only in the cart (a store item priced below MAP, a variation). Blank = the text shown greyed out."
+msgstr ""
+
+#: admin/class-map-admin-page.php:253
+msgid "Shown where the price would be, on the product page and in the shop and search lists. Blank = the text shown greyed out."
+msgstr ""
+
+#: admin/class-map-admin-page.php:258
+msgid "Save Rules"
+msgstr ""
+
+#: admin/class-map-admin-page.php:315
+msgid "Email for Price"
+msgstr ""
+
+#: admin/class-map-admin-page.php:316
+msgid "Call for Price"
+msgstr ""
+
+#: admin/class-map-admin-page.php:317
+msgid "Add to Cart for Price"
+msgstr ""
+
+#: admin/class-map-admin-page.php:318
+msgid "Always Add to Cart for Price"
+msgstr ""
+
+#: admin/class-map-admin-page.php:319
+msgid "Don't Enforce MAP"
+msgstr ""
+
+#: admin/class-map-admin-page.php:373
+msgid "General"
+msgstr ""
+
+#: admin/class-map-admin-page.php:374
+msgid "Automated Email"
+msgstr ""
+
+#: admin/class-map-admin-page.php:375
+msgid "Admin Notification"
+msgstr ""
+
+#: admin/class-map-admin-page.php:376
+msgid "Quick Link Settings"
+msgstr ""
+
+#: admin/class-map-admin-page.php:379
+msgid "Use an address your mail service may send from, or the email lands in spam."
+msgstr ""
+
+#. translators: %s: the placeholders this template accepts.
+#: admin/class-map-admin-page.php:381
+#, php-format
+msgid "Placeholders: %s. A blank line starts a new block. {product} as a block of its own (blank lines around it) is the photo and name; {quick_link} as a block of its own is the add-to-cart button, and the block right after it is the small grey fine print. A block with {phone} is dropped when the store has no phone."
+msgstr ""
+
+#: admin/class-map-admin-page.php:425
+msgid "Save Settings"
+msgstr ""
+
+#: admin/class-map-admin-page.php:489
+msgid "Date"
+msgstr ""
+
+#: admin/class-map-admin-page.php:489
+#: includes/seo/admin/Dashboard_Page.php:156
+msgid "Product"
+msgstr ""
+
+#: admin/class-map-admin-page.php:489
+#: includes/filter/helpers.php:27
+msgid "Brand"
+msgstr ""
+
+#: admin/class-map-admin-page.php:489
+msgid "Customer"
+msgstr ""
+
+#: admin/class-map-admin-page.php:489
+msgid "Email"
+msgstr ""
+
+#: admin/class-map-admin-page.php:489
+msgid "Emailed"
+msgstr ""
+
+#: admin/class-map-admin-page.php:489
+msgid "Actions"
+msgstr ""
+
+#: admin/class-map-admin-page.php:494
+msgid "No Email for Price requests yet."
+msgstr ""
+
+#: admin/class-map-admin-page.php:507
+#: public/class-sell-form.php:174
+msgid "Yes"
+msgstr ""
+
+#: admin/class-map-admin-page.php:507
+msgid "Failed"
+msgstr ""
+
+#: admin/class-map-admin-page.php:509
+msgid "Resend"
+msgstr ""
+
+#: admin/class-map-admin-page.php:556
+#: admin/class-map-admin-page.php:590
+msgid "You do not have permission to do that."
+msgstr ""
+
+#: admin/class-map-admin-page.php:561
+msgid "That log entry no longer exists."
+msgstr ""
+
+#: admin/class-order-screen.php:61
+msgid "Serial Number(s)"
+msgstr ""
+
+#: admin/class-order-screen.php:135
+msgid "Saving…"
+msgstr ""
+
+#: admin/class-order-screen.php:136
+msgid "Saved"
+msgstr ""
+
+#: admin/class-order-screen.php:137
+msgid "Couldn't save"
+msgstr ""
+
+#: admin/class-order-screen.php:138
+msgid "Press Enter to remove the serial"
+msgstr ""
+
+#: admin/class-order-screen.php:251
+#: admin/class-order-screen.php:262
+msgid "Serial number"
+msgid_plural "Serial numbers"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d unit number on the order line
+#: admin/class-order-screen.php:264
+#, php-format
+msgid "Serial number, unit %d"
+msgstr ""
+
+#: admin/class-order-screen.php:358
+msgid "FFL"
+msgstr ""
+
+#: admin/class-order-screen.php:376
+msgid "Order not found."
+msgstr ""
+
+#: admin/class-order-screen.php:381
+msgid "You must create the order before adding an FFL."
+msgstr ""
+
+#: admin/class-order-screen.php:416
+msgid "Looking up FFL…"
+msgstr ""
+
+#: admin/class-order-screen.php:417
+msgid "Saving C&R license…"
+msgstr ""
+
+#: admin/class-order-screen.php:418
+msgid "Saved. Reloading…"
+msgstr ""
+
+#: admin/class-order-screen.php:419
+msgid "Removing…"
+msgstr ""
+
+#: admin/class-order-screen.php:420
+msgid "Removed. Reloading…"
+msgstr ""
+
+#: admin/class-order-screen.php:421
+#: block/build/frontend.js:1
+msgid "Uploading…"
+msgstr ""
+
+#: admin/class-order-screen.php:422
+msgid "Uploaded. Reloading…"
+msgstr ""
+
+#: admin/class-order-screen.php:423
+msgid "Update failed."
+msgstr ""
+
+#. translators: %s error message from the browser
+#: admin/class-order-screen.php:425
+#, php-format
+msgid "Request failed: %s"
+msgstr ""
+
+#: admin/class-order-screen.php:426
+msgid "License must be 20 chars in X-XX-XXX-XX-XX-XXXXX format."
+msgstr ""
+
+#: admin/class-order-screen.php:427
+msgid "Enter a Type 03 license: X-XX-XXX-03-XX-XXXXX. The fourth group must be 03."
+msgstr ""
+
+#: admin/class-order-screen.php:443
+msgid "License copy on file"
+msgstr ""
+
+#: admin/class-order-screen.php:443
+msgid "Signed copy on file"
+msgstr ""
+
+#: admin/class-order-screen.php:446
+msgid "License attached at checkout"
+msgstr ""
+
+#: admin/class-order-screen.php:448
+msgid "No license copy"
+msgstr ""
+
+#: admin/class-order-screen.php:448
+msgid "No signed copy"
+msgstr ""
+
+#: admin/class-order-screen.php:459
+msgid "Ships to the collector (Type 03):"
+msgstr ""
+
+#: admin/class-order-screen.php:460
+msgid "Ships to FFL dealer:"
+msgstr ""
+
+#: admin/class-order-screen.php:510
+msgid "No FFL"
+msgstr ""
+
+#: admin/class-order-screen.php:512
+msgid "C&R (Type 03)"
+msgstr ""
+
+#: admin/class-order-screen.php:517
+msgid "License expired"
+msgstr ""
+
+#: admin/class-order-screen.php:519
+msgid "On ATF list"
+msgstr ""
+
+#: admin/class-order-screen.php:540
+msgid "Ships to the customer's address"
+msgstr ""
+
+#. translators: %s expiry month and year, e.g. "May 2025"
+#: admin/class-order-screen.php:554
+#, php-format
+msgid "expired %s"
+msgstr ""
+
+#. translators: %s expiry month and year, e.g. "May 2027"
+#: admin/class-order-screen.php:557
+#, php-format
+msgid "expires %s"
+msgstr ""
+
+#: admin/class-order-screen.php:623
+#: admin/class-order-screen.php:676
+msgid "Download"
+msgstr ""
+
+#: admin/class-order-screen.php:634
+#: admin/app/build/index.js:13
+msgid "Replace"
+msgstr ""
+
+#: admin/class-order-screen.php:634
+msgid "Upload"
+msgstr ""
+
+#: admin/class-order-screen.php:642
+msgid "Verify the license number, expiry and premises address against this copy before shipping."
+msgstr ""
+
+#: admin/class-order-screen.php:655
+msgid "Customer documents"
+msgstr ""
+
+#: admin/class-order-screen.php:698
+msgid "Ships to customer address:"
+msgstr ""
+
+#: admin/class-order-screen.php:735
+msgid "Change C&R number"
+msgstr ""
+
+#: admin/class-order-screen.php:735
+msgid "Add C&R (03) license"
+msgstr ""
+
+#: admin/class-order-screen.php:745
+msgid "Open in ATF eZ Check"
+msgstr ""
+
+#: admin/class-order-screen.php:754
+#: admin/class-order-screen.php:857
+msgid "Remove C&R license"
+msgstr ""
+
+#: admin/class-order-screen.php:754
+#: admin/class-order-screen.php:857
+msgid "Remove dealer"
+msgstr ""
+
+#: admin/class-order-screen.php:761
+msgid "Change dealer"
+msgstr ""
+
+#: admin/class-order-screen.php:761
+msgid "Add dealer"
+msgstr ""
+
+#: admin/class-order-screen.php:767
+msgid "More actions"
+msgstr ""
+
+#: admin/class-order-screen.php:792
+#: admin/class-order-screen.php:855
+#: admin/class-pos-sync-metabox.php:125
+#: admin/app/build/index.js:13
+#: block/build/frontend.js:6
+msgid "Cancel"
+msgstr ""
+
+#: admin/class-order-screen.php:806
+msgid "FFL license number"
+msgstr ""
+
+#: admin/class-order-screen.php:808
+#: admin/class-order-screen.php:831
+#: admin/app/build/index.js:13
+msgid "Save"
+msgstr ""
+
+#: admin/class-order-screen.php:829
+msgid "C&R license number"
+msgstr ""
+
+#: admin/class-order-screen.php:832
+msgid "Replaces the dealer. The order ships to the customer's address."
+msgstr ""
+
+#: admin/class-order-screen.php:848
+msgid "Remove the C&R license?"
+msgstr ""
+
+#: admin/class-order-screen.php:848
+msgid "Remove the dealer?"
+msgstr ""
+
+#: admin/class-order-screen.php:851
+msgid "The order will have no FFL on file."
+msgstr ""
+
+#: admin/class-order-screen.php:851
+msgid "The order ships to the customer's address again."
+msgstr ""
+
+#: admin/class-order-screen.php:1135
+#: public/class-ajax-handler.php:242
+#: public/class-ajax-handler.php:284
+#: public/class-ajax-handler.php:343
+#: public/class-sell-ajax.php:288
+msgid "Forbidden"
+msgstr ""
+
+#: admin/class-order-screen.php:1140
+#: public/class-ajax-handler.php:193
+#: public/class-ajax-handler.php:246
+#: public/class-ajax-handler.php:288
+#: public/class-ajax-handler.php:347
+msgid "Bad nonce"
+msgstr ""
+
+#: admin/class-order-screen.php:1146
+#: public/class-ajax-handler.php:293
+msgid "Order not found"
+msgstr ""
+
+#: admin/class-order-screen.php:1156
+msgid "an administrator"
+msgstr ""
+
+#: admin/class-order-screen.php:1183
+msgid "C&R (Type 03) transfers are switched off for this store. Enable them in OpenGunstore → Store first."
+msgstr ""
+
+#: admin/class-order-screen.php:1192
+msgid "Invalid C&R license format — the fourth group must be 03 (X-XX-XXX-03-XX-XXXXX)."
+msgstr ""
+
+#. translators: %1$s operator login, %2$s C&R license number
+#: admin/class-order-screen.php:1233
+#, php-format
+msgid "C&R (Type 03) transfer set by %1$s: %2$s. The order ships to the customer's own address."
+msgstr ""
+
+#: admin/class-order-screen.php:1296
+msgid "C&R (Type 03) transfer"
+msgstr ""
+
+#: admin/class-order-screen.php:1300
+msgid "unnamed dealer"
+msgstr ""
+
+#. translators: %1$s operator login, %2$s previous license number, %3$s previous dealer name
+#: admin/class-order-screen.php:1305
+#, php-format
+msgid "FFL removed by %1$s. Previous: %2$s (%3$s). This order now has no FFL on file."
+msgstr ""
+
+#: admin/class-order-screen.php:1347
+msgid "Shipping address restored to the customer's original address."
+msgstr ""
+
+#: admin/class-order-screen.php:1355
+msgid "Shipping address still shows the previous FFL premise — verify it manually."
+msgstr ""
+
+#: admin/class-order-screen.php:1397
+msgid "Invalid FFL number format"
+msgstr ""
+
+#: admin/class-order-screen.php:1407
+msgid "FFL not found in database"
+msgstr ""
+
+#. translators: %1$s operator login, %2$s license number, %3$s license name
+#: admin/class-order-screen.php:1489
+#, php-format
+msgid "FFL updated by %1$s to %2$s (%3$s)."
+msgstr ""
+
+#: admin/class-order-screen.php:1496
+msgid "Shipping address updated to the FFL premise address."
+msgstr ""
+
+#. translators: %s is a shipping address as it stood before the change.
+#: admin/class-order-screen.php:1512
+#, php-format
+msgid "Shipping address before this change: %s. This order has no saved copy of it, so Remove FFL cannot put it back automatically."
+msgstr ""
+
+#: admin/class-order-screen.php:1518
+msgid "This order had no shipping address before this change and has no saved copy, so Remove FFL cannot put one back automatically."
+msgstr ""
+
+#: admin/class-pos-sync-metabox.php:62
+#: admin/app/build/index.js:3
+#: admin/app/build/index.js:13
+msgid "POS"
+msgstr ""
+
+#: admin/class-pos-sync-metabox.php:74
+msgid "This product has no SKU, so it cannot be matched to a POS record."
+msgstr ""
+
+#: admin/class-pos-sync-metabox.php:82
+msgid "Overwrite this product with POS data"
+msgstr ""
+
+#: admin/class-pos-sync-metabox.php:83
+msgid "Overwrite this product with the POS record?"
+msgstr ""
+
+#: admin/class-pos-sync-metabox.php:84
+msgid "Title, description, images, attributes, price and stock here will be replaced with the POS versions. Edits made in wp-admin will be lost. This cannot be undone."
+msgstr ""
+
+#: admin/class-pos-sync-metabox.php:85
+msgid "Overwrite product"
+msgstr ""
+
+#: admin/class-pos-sync-metabox.php:88
+msgid "Overwrite POS with this product"
+msgstr ""
+
+#: admin/class-pos-sync-metabox.php:89
+msgid "Overwrite the POS record with this product?"
+msgstr ""
+
+#: admin/class-pos-sync-metabox.php:90
+msgid "The POS title, description, price and photos will be replaced with this product's versions. Photo captions are not carried over. This cannot be undone."
+msgstr ""
+
+#: admin/class-pos-sync-metabox.php:91
+msgid "Overwrite POS record"
+msgstr ""
+
+#: admin/class-pos-sync-metabox.php:109
+msgid "SKU:"
+msgstr ""
+
+#: admin/class-pos-sync-metabox.php:149
+msgid "POS record updated"
+msgstr ""
+
+#: admin/class-pos-sync-metabox.php:150
+msgid "No POS fields changed"
+msgstr ""
+
+#: admin/class-pos-sync-metabox.php:152
+msgid "images imported"
+msgstr ""
+
+#: admin/class-pos-sync-metabox.php:155
+msgid "image(s) failed"
+msgstr ""
+
+#: admin/class-pos-sync-metabox.php:188
+msgid "Working… (large photo galleries can take a minute)"
+msgstr ""
+
+#: admin/class-pos-sync-metabox.php:201
+msgid "Done — reloading…"
+msgstr ""
+
+#: admin/class-pos-sync-metabox.php:209
+#: admin/class-pos-sync-metabox.php:214
+msgid "The request failed."
+msgstr ""
+
+#: admin/class-pos-sync-metabox.php:244
+msgid "Invalid request."
+msgstr ""
+
+#: admin/class-pos-sync-metabox.php:257
+msgid "The POS has no record matching this product's SKU. Check the SKU and the POS connection."
+msgstr ""
+
+#: admin/class-pos-sync-metabox.php:262
+msgid "The POS may still have completed the overwrite — check the POS record before retrying."
+msgstr ""
+
+#: admin/class-pos-sync-metabox.php:272
+msgid "The POS refused the request."
+msgstr ""
+
+#: admin/class-settings-page.php:79
+msgid "OpenGunstore: the API endpoint uses plain http://, so this site's client ID and request signature are sent unencrypted and can be replayed. Use an https:// endpoint in production."
+msgstr ""
+
+#: admin/class-settings-page.php:97
+#: includes/seo/blocks/breadcrumb/render.php:26
+#: admin/app/build/index.js:13
+msgid "Home"
+msgstr ""
+
+#: admin/class-settings-page.php:98
+#: admin/app/build/index.js:13
+msgid "Features"
+msgstr ""
+
+#: admin/class-settings-page.php:134
+msgid "This page needs JavaScript."
+msgstr ""
+
+#: admin/class-settings-page.php:221
+msgid "MAP pricing"
+msgstr ""
+
+#: admin/class-settings-page.php:223
+#: includes/seo/abilities/register.php:40
+#: includes/seo/admin/Settings_Page.php:63
+#: includes/seo/editor/build/index.js:2
+#: includes/seo/editor/src/index.js:224
+msgid "SEO"
+msgstr ""
+
+#: admin/class-settings-page.php:226
+msgid "Health"
+msgstr ""
+
+#: admin/class-settings-page.php:227
+#: includes/seo/admin/Redirects_Page.php:39
+#: includes/seo/admin/Redirects_Page.php:40
+#: includes/seo/admin/Redirects_Page.php:83
+msgid "Redirects"
+msgstr ""
+
+#: admin/class-settings-page.php:228
+msgid "GA4"
+msgstr ""
+
+#: admin/class-settings-page.php:229
+msgid "Checkout survey"
+msgstr ""
+
+#: admin/class-settings-page.php:364
+msgid "Runs in the Growth plugin until it is deactivated"
+msgstr ""
+
+#. translators: %s: what is missing, e.g. "FluentCRM"
+#: admin/class-settings-page.php:367
+#, php-format
+msgid "Needs %s"
+msgstr ""
+
+#. translators: %s comma-separated list of rejected addresses
+#: admin/class-settings-page.php:433
+#, php-format
+msgid "Ignored invalid email address(es): %s"
+msgstr ""
+
+#: admin/class-settings-page.php:458
+msgid "The API key must be at least 16 characters — paste the value the Data Service console issued."
+msgstr ""
+
+#: admin/class-settings-page.php:474
+msgid "FFL number must be 1-23-456-78-9A-12345 format."
+msgstr ""
+
+#. translators: %d: HTTP status returned by the API
+#: admin/class-settings-page.php:531
+#, php-format
+msgid "The API answered with an error (%d). The key is not the problem — retry, and if it persists tell whoever runs the API."
+msgstr ""
+
+#. translators: %s: transport error reported by WordPress
+#: admin/class-settings-page.php:543
+#, php-format
+msgid "Could not reach the API: %s. Check the Endpoint URL and that this server is allowed to reach it."
+msgstr ""
+
+#: admin/class-settings-page.php:553
+msgid "Connected — the API accepted this site's client ID and key."
+msgstr ""
+
+#: admin/class-settings-page.php:555
+msgid "Warning: the API has not completed an FFL listing sync in over 90 days, so licence lookups may be unreliable. Nothing to fix here — report it to whoever runs the API."
+msgstr ""
+
+#: admin/class-settings-page.php:557
+msgid "Note: the API's FFL listing is more than 60 days old. Nothing to fix here — report it to whoever runs the API."
+msgstr ""
+
+#: admin/class-settings-page.php:564
+msgid "Something answered at that address, but it did not return a sync status. Check the Endpoint URL is the API root with no path after it."
+msgstr ""
+
+#: admin/class-settings-page.php:574
+msgid "the Endpoint URL"
+msgstr ""
+
+#: admin/class-settings-page.php:575
+msgid "the Client ID"
+msgstr ""
+
+#: admin/class-settings-page.php:576
+msgid "the key"
+msgstr ""
+
+#. translators: %s: comma-separated list of settings that are still empty
+#: admin/class-settings-page.php:589
+#, php-format
+msgid "Nothing to test yet — %s is still empty."
+msgstr ""
+
+#: admin/class-settings-page.php:595
+msgid "The Client ID and the key are both issued by the Data Service console; fill them in here, save, then test."
+msgstr ""
+
+#: admin/class-settings-page.php:597
+msgid "Fill it in, save, then test."
+msgstr ""
+
+#: admin/class-settings-page.php:612
+msgid "The API rejected this site's signature (401: bad signature). The key saved here is not the key the console holds for this client. Copy it from the Data Service console again and paste it above; if it was never saved anywhere, rotate the key there and paste the new one — the old key still works for 24 hours, so nothing breaks while you do."
+msgstr ""
+
+#: admin/class-settings-page.php:614
+msgid "The API has no client with this Client ID (401: unknown client). Check the Client ID above against the Data Service console — a new key will not help until the Client ID matches."
+msgstr ""
+
+#: admin/class-settings-page.php:616
+msgid "This client exists but is switched off in the Data Service console (401: client disabled). Re-enable it there — a new key will not change this."
+msgstr ""
+
+#: admin/class-settings-page.php:618
+msgid "The account this client belongs to is suspended (401: tenant suspended). Restore it in the Data Service console — a new key will not change this."
+msgstr ""
+
+#. translators: %s: the verbatim reason text the API returned
+#: admin/class-settings-page.php:627
+#, php-format
+msgid "The API rejected this site (401) and said: \"%s\". This screen cannot interpret that reason — nothing here needs changing until it is understood. Pass that line to whoever runs the API."
+msgstr ""
+
+#: admin/class-settings-page.php:635
+msgid "Something rejected this request (401) without saying why. Every rejection the data service sends names a reason, so a reply without one probably did not come from the API itself — check the Endpoint URL points at the API and not at a proxy, login page or firewall in front of it. If the address is right, pass this result to whoever runs the API."
+msgstr ""
+
+#. translators: %s: the API's reason text, e.g. "missing scope sync:read"
+#: admin/class-settings-page.php:652
+#, php-format
+msgid "The API recognised this site but the client is missing a scope this check needs (403: %s). Grant it to this client in the Data Service console — pasting a different key here will not change this."
+msgstr ""
+
+#. translators: %s: the verbatim reason text returned with the 403
+#: admin/class-settings-page.php:659
+#, php-format
+msgid "Something refused this request (403) and said: \"%s\". That is not the key. This screen cannot tell whether the refusal came from the API or from something in front of it, such as a proxy or firewall — pass that line to whoever runs the API."
+msgstr ""
+
+#: admin/class-settings-page.php:663
+msgid "Something refused this request (403), without saying why. That is not the key — a proxy or firewall in front of the API can refuse a request before the API ever sees it. Pass this result to whoever runs the API."
+msgstr ""
+
+#: includes/catalog/class-catalog-details.php:69
+msgid "Catalog Details"
+msgstr ""
+
+#: includes/catalog/class-free-shipping-badge.php:174
+msgid "Free Shipping"
+msgstr ""
+
+#. translators: 1 product name, 2 the price label, e.g. "Add to cart to see price"
+#: includes/catalog/class-map-price.php:547
+#, php-format
+msgid "Buy one of %1$s (%2$s)"
+msgstr ""
+
+#: includes/catalog/class-map-price.php:615
+msgid "First name"
+msgstr ""
+
+#: includes/catalog/class-map-price.php:616
+msgid "Last name"
+msgstr ""
+
+#: includes/catalog/class-map-price.php:617
+#: includes/crm/class-ask-about-gun.php:137
+msgid "Email address"
+msgstr ""
+
+#: includes/catalog/class-map-price.php:793
+msgid "Too many requests from your connection. Please try again in an hour, or call us."
+msgstr ""
+
+#: includes/catalog/class-map-price.php:800
+msgid "Please enter your first name, last name and a valid email address."
+msgstr ""
+
+#: includes/catalog/class-map-price.php:808
+msgid "Email for price is not available for this product."
+msgstr ""
+
+#: includes/catalog/class-map-price.php:811
+msgid "This item is out of stock."
+msgstr ""
+
+#. translators: %s product name
+#: includes/catalog/class-map-price.php:841
+#, php-format
+msgid "Email-for-price request: %s"
+msgstr ""
+
+#: includes/catalog/class-map-price.php:887
+msgid "We could not send the email right now. Please try again in a few minutes, or call us."
+msgstr ""
+
+#: includes/catalog/class-map-settings.php:76
+msgid "Add to cart to see price"
+msgstr ""
+
+#: includes/catalog/class-map-settings.php:77
+msgid "Email for price"
+msgstr ""
+
+#: includes/catalog/class-map-settings.php:78
+msgid "Call for price"
+msgstr ""
+
+#: includes/catalog/class-map-settings.php:80
+msgid "The manufacturer does not allow us to publish our price for this item. Enter your email and we will send you a link that adds it to your cart, where the price is shown."
+msgstr ""
+
+#: includes/catalog/class-map-settings.php:81
+msgid "The manufacturer does not allow us to publish our price for this item. Call us and we will quote it."
+msgstr ""
+
+#: includes/catalog/class-map-settings.php:83
+msgid "Thanks! Check your inbox for a link that shows the price in your cart."
+msgstr ""
+
+#: includes/catalog/class-map-settings.php:87
+msgid "Your price for {product_name}"
+msgstr ""
+
+#: includes/catalog/class-map-settings.php:88
+msgid "Your price is in your cart"
+msgstr ""
+
+#: includes/catalog/class-map-settings.php:89
+msgid ""
+"Hi {first_name},\n"
+"\n"
+"Thanks for asking. The manufacturer doesn't let us show this price online, so we've put it where you can see it: in your cart.\n"
+"\n"
+"{product}\n"
+"\n"
+"{quick_link}\n"
+"\n"
+"The button adds the item to your cart. You're not buying anything until you check out, and you can remove it any time.\n"
+"\n"
+"Questions? Just reply to this email.\n"
+"\n"
+"Or call us at {phone}.\n"
+"\n"
+"{store_name}"
+msgstr ""
+
+#: includes/catalog/class-map-settings.php:91
+msgid "See my price in cart →"
+msgstr ""
+
+#: includes/catalog/class-map-settings.php:278
+msgid "Item"
+msgstr ""
+
+#: includes/catalog/class-price-badges.php:154
+msgid "Free Insured Shipping"
+msgstr ""
+
+#: includes/catalog/class-related-guides.php:192
+msgid "Buyer's guide:"
+msgstr ""
+
+#: includes/class-document-storage.php:107
+#: includes/class-document-storage.php:292
+msgid "No file uploaded."
+msgstr ""
+
+#: includes/class-document-storage.php:110
+#: includes/class-document-storage.php:158
+#: includes/class-document-storage.php:295
+msgid "Invalid upload."
+msgstr ""
+
+#: includes/class-document-storage.php:114
+#: includes/class-document-storage.php:162
+msgid "File too large (10 MB max)."
+msgstr ""
+
+#: includes/class-document-storage.php:118
+#: includes/class-document-storage.php:166
+msgid "Only PDF, JPEG, or PNG allowed."
+msgstr ""
+
+#: includes/class-document-storage.php:130
+#: includes/class-document-storage.php:177
+#: includes/class-document-storage.php:316
+msgid "Could not save file."
+msgstr ""
+
+#: includes/class-document-storage.php:155
+msgid "Invalid FFL license format."
+msgstr ""
+
+#: includes/class-document-storage.php:299
+msgid "Each photo must be 8 MB or smaller."
+msgstr ""
+
+#: includes/class-document-storage.php:303
+#: includes/class-document-storage.php:306
+#: public/class-sell-form.php:86
+msgid "Photos must be JPG, PNG, or WebP."
+msgstr ""
+
+#: includes/class-ffl-core-plugin.php:432
+msgid "OpenGunstore is not running: WooCommerce is not active."
+msgstr ""
+
+#: includes/class-ffl-directory.php:198
+msgid "The file is empty."
+msgstr ""
+
+#. translators: %s: comma-separated column names
+#: includes/class-ffl-directory.php:204
+#, php-format
+msgid "This is not an ATF FFL listing. Missing columns: %s"
+msgstr ""
+
+#. translators: 1: rows found, 2: minimum
+#: includes/class-ffl-directory.php:242
+#, php-format
+msgid "The file has %1$s licenses; a full ATF listing has more than %2$s. It may be cut off."
+msgstr ""
+
+#. translators: %s: number of rows
+#: includes/class-ffl-directory.php:246
+#, php-format
+msgid "%s rows have no valid license number. The file layout may have changed."
+msgstr ""
+
+#: includes/class-ffl-directory.php:265
+msgid "Another FFL list import is running. Try again in a few minutes."
+msgstr ""
+
+#: includes/class-ffl-directory.php:296
+msgid "The file could not be read."
+msgstr ""
+
+#: includes/class-ffl-directory.php:314
+#: includes/class-ffl-directory.php:344
+#: includes/class-ffl-directory.php:358
+msgid "The database refused the import."
+msgstr ""
+
+#: includes/class-ffl-directory.php:407
+msgid "The bundled ZIP code table is missing."
+msgstr ""
+
+#: includes/class-ffl-directory.php:524
+#: admin/app/build/index.js:13
+msgid "The file did not upload."
+msgstr ""
+
+#: includes/class-fulfillment-profile.php:204
+msgid "Ships direct from our distributor"
+msgstr ""
+
+#: includes/class-fulfillment-profile.php:208
+msgid "Ships after arriving at our store"
+msgstr ""
+
+#: includes/class-fulfillment-profile.php:222
+msgid "Pre-order"
+msgstr ""
+
+#. translators: 1: "Pre-order", 2: arrival month, e.g. "Dec"
+#: includes/class-fulfillment-profile.php:230
+#, php-format
+msgid "%1$s · ships %2$s"
+msgstr ""
+
+#. translators: %s: comma-separated list of states
+#: includes/class-fulfillment-profile.php:250
+#, php-format
+msgid "Cannot ship to: %s"
+msgstr ""
+
+#. translators: %d: number of business days
+#: includes/class-fulfillment-profile.php:263
+#, php-format
+msgid "%d business day"
+msgid_plural "%d business days"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: 1: minimum days, 2: maximum days
+#: includes/class-fulfillment-profile.php:266
+#, php-format
+msgid "%1$d–%2$d business days"
+msgstr ""
+
+#. translators: %s: a lane of the order, e.g. "2 items from our store"
+#: includes/class-fulfillment-profile.php:353
+#, php-format
+msgid "%s — to your FFL dealer and to you"
+msgstr ""
+
+#. translators: %d: number of items
+#: includes/class-fulfillment-profile.php:358
+#, php-format
+msgid "%d item from our store"
+msgid_plural "%d items from our store"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: number of items
+#: includes/class-fulfillment-profile.php:362
+#, php-format
+msgid "%d item direct from our distributor"
+msgid_plural "%d items direct from our distributor"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: number of items
+#: includes/class-fulfillment-profile.php:368
+#, php-format
+msgid "%d item shipped after it arrives at our store"
+msgid_plural "%d items shipped after they arrive at our store"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: 1: minimum number of parcels, 2: the lanes, semicolon-separated
+#: includes/class-fulfillment-profile.php:372
+#, php-format
+msgid "Your order ships in at least %1$d parcels: %2$s."
+msgstr ""
+
+#. translators: 1: number of parcels, 2: the lanes, semicolon-separated
+#: includes/class-fulfillment-profile.php:374
+#, php-format
+msgid "Your order ships in %1$d parcels: %2$s."
+msgstr ""
+
+#: includes/class-order-meta.php:287
+msgid "You must select an FFL dealer to ship firearms to."
+msgstr ""
+
+#: includes/class-order-meta.php:290
+msgid "The selected FFL number has an invalid format."
+msgstr ""
+
+#: includes/class-order-meta.php:302
+msgid "We could not verify the selected FFL right now. Please try again in a moment."
+msgstr ""
+
+#: includes/class-order-meta.php:307
+msgid "The selected FFL could not be found. Please choose a valid dealer."
+msgstr ""
+
+#: includes/class-order-meta.php:695
+#: block/build/frontend.js:5
+msgid "Enter your full C&R license number in the format X-XX-XXX-03-XX-XXXXX."
+msgstr ""
+
+#: includes/class-order-tracking.php:220
+msgid "Your session expired — please submit the form again."
+msgstr ""
+
+#: includes/class-order-tracking.php:222
+msgid "Too many lookups. Please wait a few minutes and try again."
+msgstr ""
+
+#: includes/class-order-tracking.php:224
+msgid "Enter both your order number and the email used at checkout."
+msgstr ""
+
+#: includes/class-order-tracking.php:229
+msgid "No order matches that number and email. Double-check both — the email must match your checkout email."
+msgstr ""
+
+#: includes/class-order-tracking.php:619
+msgid "Received"
+msgstr ""
+
+#: includes/class-order-tracking.php:629
+msgid "This order was cancelled. If that's unexpected, contact us and we'll sort it out."
+msgstr ""
+
+#: includes/class-order-tracking.php:630
+msgid "This order was refunded in full."
+msgstr ""
+
+#: includes/class-order-tracking.php:631
+msgid "Payment for this order didn't go through. No charge was made — try placing it again."
+msgstr ""
+
+#: includes/class-order-tracking.php:641
+#: includes/class-order-tracking.php:765
+msgid "Delivered"
+msgstr ""
+
+#. translators: %s: delivery date.
+#: includes/class-order-tracking.php:646
+#, php-format
+msgid "Delivered — %s"
+msgstr ""
+
+#: includes/class-order-tracking.php:649
+msgid "In Transit"
+msgstr ""
+
+#. translators: %d: package number.
+#: includes/class-order-tracking.php:649
+#: includes/class-order-tracking.php:764
+#: includes/class-order-tracking.php:964
+#: includes/class-shipment-email.php:222
+#: includes/dropship/class-console-data.php:305
+msgid "Shipped"
+msgstr ""
+
+#. translators: %s: estimated delivery date.
+#: includes/class-order-tracking.php:652
+#, php-format
+msgid "Est. Delivery — %s"
+msgstr ""
+
+#. translators: %s: ship date.
+#: includes/class-order-tracking.php:655
+#, php-format
+msgid "Shipped — %s"
+msgstr ""
+
+#: includes/class-order-tracking.php:659
+msgid "Preparing"
+msgstr ""
+
+#: includes/class-order-tracking.php:660
+msgid "Ships in 1–2 business days"
+msgstr ""
+
+#: includes/class-order-tracking.php:663
+msgid "Action Needed"
+msgstr ""
+
+#: includes/class-order-tracking.php:664
+msgid "FFL dealer details required — check your email"
+msgstr ""
+
+#: includes/class-order-tracking.php:667
+msgid "On Hold"
+msgstr ""
+
+#: includes/class-order-tracking.php:668
+msgid "Awaiting payment confirmation"
+msgstr ""
+
+#: includes/class-order-tracking.php:671
+msgid "Awaiting Payment"
+msgstr ""
+
+#: includes/class-order-tracking.php:672
+msgid "Complete payment to begin processing"
+msgstr ""
+
+#. translators: %s: order placed date.
+#: includes/class-order-tracking.php:719
+#, php-format
+msgid "Placed %s"
+msgstr ""
+
+#. translators: %d: item count.
+#: includes/class-order-tracking.php:721
+#, php-format
+msgid "%d item"
+msgid_plural "%d items"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: destination city.
+#: includes/class-order-tracking.php:723
+#, php-format
+msgid "Ships to %s"
+msgstr ""
+
+#: includes/class-order-tracking.php:761
+msgid "Placed"
+msgstr ""
+
+#: includes/class-order-tracking.php:762
+msgid "Paid"
+msgstr ""
+
+#: includes/class-order-tracking.php:763
+msgid "Packed"
+msgstr ""
+
+#: includes/class-order-tracking.php:881
+msgid "Ship To — FFL Dealer (firearms; other items ship to you)"
+msgstr ""
+
+#: includes/class-order-tracking.php:882
+msgid "Ship To — FFL Dealer"
+msgstr ""
+
+#: includes/class-order-tracking.php:900
+msgid "Ship To"
+msgstr ""
+
+#. translators: %d: package number.
+#: includes/class-order-tracking.php:952
+#: includes/class-shipment-email.php:218
+#, php-format
+msgid "Tracking Number — Package %d"
+msgstr ""
+
+#. translators: %d: package number.
+#: includes/class-order-tracking.php:952
+#: includes/class-shipment-email.php:218
+msgid "Tracking Number"
+msgstr ""
+
+#. translators: %d: package number.
+#: includes/class-order-tracking.php:964
+#, php-format
+msgid "Shipped — Package %d"
+msgstr ""
+
+#: includes/class-order-tracking.php:1017
+msgid "Subtotal"
+msgstr ""
+
+#: includes/class-order-tracking.php:1018
+#: public/class-fulfillment-notice.php:94
+msgid "Shipping"
+msgstr ""
+
+#: includes/class-order-tracking.php:1019
+msgid "Tax"
+msgstr ""
+
+#: includes/class-order-tracking.php:1023
+msgid "Discount"
+msgstr ""
+
+#: includes/class-order-tracking.php:1032
+msgid "Total"
+msgstr ""
+
+#. translators: %s: product names
+#: includes/class-po-box-guard.php:170
+#, php-format
+msgid "%s ships directly from our distributor by carrier and cannot be delivered to a PO Box or a military (APO/FPO/DPO) address. Please use a street address, or choose in-store pickup."
+msgstr ""
+
+#: includes/class-product-addon.php:46
+msgid "Add-ons"
+msgstr ""
+
+#: includes/class-product-addon.php:61
+msgid "Product add-ons"
+msgstr ""
+
+#: includes/class-product-addon.php:62
+msgid "Optional paid extras shown as checkboxes on the product page. Each selected add-on increases the line price."
+msgstr ""
+
+#: includes/class-product-addon.php:65
+msgid "Name"
+msgstr ""
+
+#: includes/class-product-addon.php:66
+#: includes/filter/helpers.php:33
+#: includes/filter/helpers.php:726
+msgid "Price"
+msgstr ""
+
+#: includes/class-product-addon.php:84
+msgid "Add add-on"
+msgstr ""
+
+#: includes/class-product-addon.php:97
+msgid "e.g. Handpick"
+msgstr ""
+
+#: includes/class-product-addon.php:106
+#: includes/class-product-addon.php:107
+#: admin/app/build/index.js:13
+msgid "Remove"
+msgstr ""
+
+#: includes/class-product-meta.php:32
+msgid "Requires FFL Shipment"
+msgstr ""
+
+#: includes/class-product-meta.php:33
+msgid "Check if this product requires shipping to an FFL dealer."
+msgstr ""
+
+#: includes/class-product-meta.php:39
+msgid "Is Ammunition"
+msgstr ""
+
+#: includes/class-product-meta.php:40
+msgid "Check if this is ammunition (affects state compliance rules)."
+msgstr ""
+
+#: includes/class-product-meta.php:72
+msgid "FFL/Ammo"
+msgstr ""
+
+#: includes/class-product-meta.php:86
+msgid "Requires FFL"
+msgstr ""
+
+#: includes/class-product-meta.php:89
+msgid "Ammunition"
+msgstr ""
+
+#. translators: 1: product name, 2: two-letter state code
+#: includes/class-restricted-states.php:239
+#, php-format
+msgid "“%1$s” cannot be shipped to a Curio & Relic collector in %2$s."
+msgstr ""
+
+#. translators: 1: product name, 2: two-letter state code
+#: includes/class-restricted-states.php:242
+#, php-format
+msgid "“%1$s” cannot be transferred to a dealer in %2$s."
+msgstr ""
+
+#. translators: 1: product name, 2: two-letter state code
+#: includes/class-restricted-states.php:246
+#, php-format
+msgid "“%1$s” cannot be shipped to %2$s."
+msgstr ""
+
+#: includes/class-restricted-states.php:254
+msgid "Please remove it from your cart to continue."
+msgstr ""
+
+#: includes/class-restricted-states.php:256
+msgid "Please remove it from your cart to continue, or contact us if you believe this is a mistake."
+msgstr ""
+
+#: includes/class-restricted-states.php:258
+msgid "Please remove it from your cart, or choose a different transfer dealer, to continue."
+msgstr ""
+
+#. translators: 1: product name, 2: restricted state codes, 3: reason
+#: includes/class-restricted-states.php:279
+#, php-format
+msgid "“%1$s” (restricted: %2$s) — %3$s"
+msgstr ""
+
+#: includes/class-restricted-states.php:285
+msgid "Ship-restriction check could not be completed — order held for manual review."
+msgstr ""
+
+#: includes/class-restricted-states.php:291
+msgid "the restriction list contains an unrecognized state code"
+msgstr ""
+
+#: includes/class-restricted-states.php:293
+msgid "the destination state could not be determined"
+msgstr ""
+
+#: includes/class-sell-submission.php:152
+msgid "Please choose a firearm type."
+msgstr ""
+
+#: includes/class-sell-submission.php:163
+#: includes/class-sell-submission.php:219
+#: includes/class-sell-submission.php:244
+#: includes/class-sell-submission.php:268
+#: public/class-sell-form.php:80
+msgid "Required."
+msgstr ""
+
+#. translators: %d: maximum number of characters.
+#: includes/class-sell-submission.php:166
+#: includes/class-sell-submission.php:183
+#: includes/class-sell-submission.php:190
+#: includes/class-sell-submission.php:205
+#: includes/class-sell-submission.php:222
+#: includes/class-sell-submission.php:230
+#: includes/class-sell-submission.php:262
+#: includes/class-sell-submission.php:271
+#, php-format
+msgid "Too long (%d characters max)."
+msgstr ""
+
+#: includes/class-sell-submission.php:174
+msgid "Please choose a condition."
+msgstr ""
+
+#: includes/class-sell-submission.php:196
+msgid "Please tell us if the original box is included."
+msgstr ""
+
+#: includes/class-sell-submission.php:238
+msgid "Please choose your state."
+msgstr ""
+
+#: includes/class-sell-submission.php:246
+#: public/class-sell-form.php:83
+msgid "Please enter a 5- or 9-digit US ZIP code."
+msgstr ""
+
+#: includes/class-sell-submission.php:252
+msgid "Please choose how we should reach you."
+msgstr ""
+
+#: includes/class-sell-submission.php:259
+#: includes/crm/class-ask-about-gun.php:285
+#: public/class-sell-form.php:81
+msgid "Please enter a valid email address."
+msgstr ""
+
+#: includes/class-sell-submission.php:273
+#: includes/crm/class-ask-about-gun.php:288
+#: public/class-sell-form.php:82
+msgid "Please use digits, spaces, and + ( ) - . only."
+msgstr ""
+
+#: includes/class-sell-submission.php:279
+msgid "Please confirm the information is accurate and you are the lawful owner."
+msgstr ""
+
+#: includes/class-shipment-email.php:129
+msgid "Shipping & Tracking"
+msgstr ""
+
+#. translators: %d: number of packages.
+#: includes/class-shipment-email.php:132
+#, php-format
+msgid "%d packages"
+msgstr ""
+
+#. translators: %s: carrier name.
+#: includes/class-shipment-email.php:159
+#, php-format
+msgid "Track with %s"
+msgstr ""
+
+#: includes/class-shipment-email.php:173
+msgid "View full order status"
+msgstr ""
+
+#. translators: 1: package number, 2: total packages.
+#: includes/class-shipment-email.php:191
+#, php-format
+msgid "Package %1$d of %2$d"
+msgstr ""
+
+#: includes/class-shipment-email.php:193
+msgid "Tracking number"
+msgstr ""
+
+#. translators: %s: ship date.
+#: includes/class-shipment-email.php:196
+#, php-format
+msgid "Shipped %s"
+msgstr ""
+
+#: includes/class-shipment-email.php:207
+msgid "SHIPPING & TRACKING"
+msgstr ""
+
+#: includes/class-shipment-email.php:229
+msgid "Full order status"
+msgstr ""
+
+#. translators: %s is a telephone number.
+#: includes/class-shipping-override.php:274
+#, php-format
+msgid "(phone %s)"
+msgstr ""
+
+#: includes/crm/class-ask-about-gun.php:127
+#: includes/crm/class-ask-about-gun.php:130
+msgid "Ask about this gun"
+msgstr ""
+
+#: includes/crm/class-ask-about-gun.php:136
+msgid "Your name"
+msgstr ""
+
+#: includes/crm/class-ask-about-gun.php:138
+msgid "Phone (optional)"
+msgstr ""
+
+#: includes/crm/class-ask-about-gun.php:142
+msgid "Your question"
+msgstr ""
+
+#: includes/crm/class-ask-about-gun.php:145
+msgid "Send"
+msgstr ""
+
+#: includes/crm/class-ask-about-gun.php:167
+#: public/class-ajax-handler.php:189
+#: public/class-sell-ajax.php:91
+msgid "POST only"
+msgstr ""
+
+#: includes/crm/class-ask-about-gun.php:177
+#: public/class-sell-ajax.php:115
+msgid "Your session expired — please try again."
+msgstr ""
+
+#: includes/crm/class-ask-about-gun.php:191
+#: public/class-sell-ajax.php:133
+#: public/class-sell-form.php:94
+msgid "Something went wrong — please try again."
+msgstr ""
+
+#: includes/crm/class-ask-about-gun.php:197
+msgid "Too many questions from your connection — please try again later, or call us."
+msgstr ""
+
+#: includes/crm/class-ask-about-gun.php:209
+msgid "This gun is not available to ask about."
+msgstr ""
+
+#: includes/crm/class-ask-about-gun.php:217
+msgid "We could not send your question right now. Please try again in a few minutes, or call us."
+msgstr ""
+
+#: includes/crm/class-ask-about-gun.php:281
+msgid "Please enter your name."
+msgstr ""
+
+#: includes/crm/class-ask-about-gun.php:291
+msgid "Please enter your question (2,000 characters max)."
+msgstr ""
+
+#: includes/crm/class-ask-about-gun.php:302
+msgid "Thanks. We will get back to you by email."
+msgstr ""
+
+#: includes/dropship/class-console-data.php:131
+msgid "Not carried"
+msgstr ""
+
+#: includes/dropship/class-console-data.php:132
+msgid "This distributor does not carry the item."
+msgstr ""
+
+#: includes/dropship/class-console-data.php:135
+msgid "Distributor block"
+msgstr ""
+
+#: includes/dropship/class-console-data.php:136
+msgid "The distributor blocks drop-shipping this item."
+msgstr ""
+
+#: includes/dropship/class-console-data.php:139
+msgid "Out of stock"
+msgstr ""
+
+#: includes/dropship/class-console-data.php:140
+msgid "The distributor reports no units available."
+msgstr ""
+
+#: includes/dropship/class-console-data.php:143
+msgid "To store (brand policy)"
+msgstr ""
+
+#. translators: %s: distributor code
+#: includes/dropship/class-console-data.php:145
+msgid "Brand policy is To Store: the distributor ships to us, we ship to the buyer."
+msgstr ""
+
+#: includes/dropship/class-console-data.php:152
+msgid "Stale feed"
+msgstr ""
+
+#. translators: %s: two-letter state code
+#: includes/dropship/class-console-data.php:159
+#, php-format
+msgid "No ship to %s"
+msgstr ""
+
+#: includes/dropship/class-console-data.php:160
+msgid "No ship (state restriction)"
+msgstr ""
+
+#. translators: %s: two-letter state code
+#: includes/dropship/class-console-data.php:165
+#, php-format
+msgid "This item cannot ship to %s — state restriction."
+msgstr ""
+
+#: includes/dropship/class-console-data.php:166
+msgid "This item cannot ship to the order destination — state restriction."
+msgstr ""
+
+#: includes/dropship/class-console-data.php:178
+msgid "Restriction unknown"
+msgstr ""
+
+#: includes/dropship/class-console-data.php:179
+msgid "Couldn't confirm state restrictions for this destination."
+msgstr ""
+
+#: includes/dropship/class-console-data.php:222
+msgid "Reserved"
+msgstr ""
+
+#. translators: 1: units on hand, 2: order reference
+#: includes/dropship/class-console-data.php:225
+#, php-format
+msgid "%1$d on hand, held for order %2$s. Not free stock."
+msgstr ""
+
+#. translators: %d: units on hand
+#: includes/dropship/class-console-data.php:227
+#, php-format
+msgid "%d on hand, all reserved. Not free stock."
+msgstr ""
+
+#: includes/dropship/class-console-data.php:230
+msgid "In stock here. Fulfil from the shelf instead of ordering."
+msgstr ""
+
+#: includes/dropship/class-console-data.php:231
+msgid "In stock here. Ship this line from the shelf instead of ordering it."
+msgstr ""
+
+#: includes/dropship/class-console-data.php:237
+msgid "Store stock"
+msgstr ""
+
+#: includes/dropship/class-console-data.php:243
+msgid "0 free"
+msgstr ""
+
+#: includes/dropship/class-console-data.php:296
+msgid "Not ordered"
+msgstr ""
+
+#: includes/dropship/class-console-data.php:302
+msgid "Needs review"
+msgstr ""
+
+#: includes/dropship/class-console-data.php:308
+msgid "Draft"
+msgstr ""
+
+#: includes/dropship/class-console-data.php:310
+msgid "At distributor"
+msgstr ""
+
+#. translators: 1: units accounted for, 2: units requested
+#: includes/dropship/class-console-data.php:319
+#, php-format
+msgid "%1$d of %2$d"
+msgstr ""
+
+#: includes/dropship/class-console-data.php:360
+msgid "Can't cancel — may already be live at the distributor."
+msgstr ""
+
+#: includes/dropship/class-console-data.php:397
+msgid "The distributor's quantity feed is stale — re-check before ordering."
+msgstr ""
+
+#: includes/dropship/class-console-data.php:403
+msgid "Can't tell where this ships. Add the transfer FFL premise or a complete shipping address, then re-check."
+msgstr ""
+
+#: includes/dropship/class-console-data.php:409
+msgid "This line cannot ship to the order destination — state restriction."
+msgstr ""
+
+#: includes/dropship/class-console-data.php:415
+msgid "No distributor has enough of this in stock."
+msgstr ""
+
+#: includes/dropship/class-console-data.php:420
+msgid "This line cannot be ordered yet."
+msgstr ""
+
+#. translators: %s: distributor name
+#: includes/dropship/class-console-data.php:507
+#, php-format
+msgid "%s's shipping restrictions could not be checked for this destination."
+msgstr ""
+
+#. translators: %s: distributor name
+#: includes/dropship/class-console-data.php:563
+#, php-format
+msgid "%s will not drop-ship one of the selected lines to this destination."
+msgstr ""
+
+#: includes/dropship/class-console-data.php:574
+#: includes/dropship/class-status-webhook.php:294
+msgid "the distributor"
+msgstr ""
+
+#: includes/dropship/class-console-data.php:648
+msgid "Won't drop-ship"
+msgstr ""
+
+#: includes/dropship/class-console-data.php:650
+msgid "Permit required"
+msgstr ""
+
+#: includes/dropship/class-console-data.php:652
+msgid "Undocumented restriction code"
+msgstr ""
+
+#: includes/dropship/class-console-data.php:654
+msgid "Not confirmed"
+msgstr ""
+
+#: includes/dropship/class-console-data.php:662
+msgid "City"
+msgstr ""
+
+#: includes/dropship/class-console-data.php:664
+msgid "County"
+msgstr ""
+
+#: includes/dropship/class-console-data.php:666
+msgid "State"
+msgstr ""
+
+#. translators: 1: customer total, 2: margin
+#: includes/dropship/class-console-data.php:704
+#, php-format
+msgid "Customer paid %1$s · gross margin %2$s, before freight and tax"
+msgstr ""
+
+#. translators: 1: customer total, 2: margin, 3: margin percent
+#: includes/dropship/class-console-data.php:710
+#, php-format
+msgid "Customer paid %1$s · gross margin %2$s (%3$s%%), before freight and tax"
+msgstr ""
+
+#: includes/dropship/class-console-proxy.php:81
+msgid "You are not allowed to do that, or the page has been open too long. Reload and try again."
+msgstr ""
+
+#: includes/dropship/class-console-proxy.php:182
+msgid "This order is not paid (or is on hold), so nothing goes to the distributor."
+msgstr ""
+
+#: includes/dropship/class-console-proxy.php:185
+msgid "This order has a refund. Check it in the POS before sending anything to the distributor."
+msgstr ""
+
+#: includes/dropship/class-console-proxy.php:188
+msgid "This order has no FFL on file. Set it with Change FFL, then try again."
+msgstr ""
+
+#: includes/dropship/class-console-proxy.php:215
+msgid "That distributor order is not on this order any more. Reload the panel."
+msgstr ""
+
+#. translators: %s: distributor order name
+#: includes/dropship/class-console-proxy.php:223
+#, php-format
+msgid "%s can no longer do that. Reload the panel."
+msgstr ""
+
+#. translators: 1: distributor order name, 2: its status
+#: includes/dropship/class-console-proxy.php:225
+#, php-format
+msgid "%1$s is now %2$s. Reload the panel."
+msgstr ""
+
+#. translators: 1: distributor order name, 2: its FFL, 3: the order's FFL now
+#: includes/dropship/class-console-proxy.php:231
+#, php-format
+msgid "%1$s was built for FFL %2$s, but this order's FFL is now %3$s. Cancel it and send the order again."
+msgstr ""
+
+#: includes/dropship/class-console-proxy.php:232
+msgid "(none)"
+msgstr ""
+
+#. translators: %s: distributor order name
+#: includes/dropship/class-console-proxy.php:237
+#, php-format
+msgid "This order still has the FFL %s is held on. Change it with Change FFL first."
+msgstr ""
+
+#: includes/dropship/class-console-proxy.php:374
+msgid "The POS has no record of this order yet. It may not have synced."
+msgstr ""
+
+#: includes/dropship/class-console-proxy.php:376
+msgid "This action isn’t available on the POS yet — its endpoint is pending deployment."
+msgstr ""
+
+#: includes/dropship/class-listing-column.php:48
+#: includes/dropship/class-listing-column.php:52
+msgid "Fulfilment"
+msgstr ""
+
+#: includes/dropship/class-listing-column.php:89
+msgid "Drop-shipped by the distributor"
+msgstr ""
+
+#: includes/dropship/class-listing-column.php:91
+msgid "To Store"
+msgstr ""
+
+#: includes/dropship/class-listing-column.php:94
+msgid "Procured into the store, ships from the store"
+msgstr ""
+
+#: includes/dropship/class-shipstation-lanes.php:65
+#: includes/dropship/class-shipstation-lanes.php:83
+msgctxt "Order status"
+msgid "Ship to Store"
+msgstr ""
+
+#. translators: %s: number of orders
+#: includes/dropship/class-shipstation-lanes.php:71
+#, php-format
+msgid "Ship to Store <span class=\"count\">(%s)</span>"
+msgid_plural "Ship to Store <span class=\"count\">(%s)</span>"
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/dropship/class-shipstation-lanes.php:255
+msgid "The store’s parcel has shipped; the order completes when the distributor’s shipment is done."
+msgstr ""
+
+#: includes/dropship/class-shipstation-lanes.php:316
+msgid "The distributor’s shipment is done and the store’s parcel had shipped: order complete."
+msgstr ""
+
+#: includes/dropship/class-shipstation-lanes.php:317
+msgid "Waiting for ship-to-store goods to arrive (POS)."
+msgstr ""
+
+#: includes/dropship/class-shipstation-lanes.php:318
+msgid "Ship-to-store goods received (POS): ready to ship."
+msgstr ""
+
+#: includes/dropship/class-status-webhook.php:103
+msgid "Signature rejected."
+msgstr ""
+
+#: includes/dropship/class-status-webhook.php:121
+msgid "Event is missing its id, order or distributor order."
+msgstr ""
+
+#: includes/dropship/class-status-webhook.php:124
+msgid "Order is busy; retry."
+msgstr ""
+
+#: includes/dropship/class-status-webhook.php:131
+msgid "No such order."
+msgstr ""
+
+#: includes/dropship/class-status-webhook.php:242
+msgid "(arrived late; a newer status is already recorded)"
+msgstr ""
+
+#. translators: 1: distributor order name, 2: status, 3: distributor name
+#: includes/dropship/class-status-webhook.php:296
+#, php-format
+msgid "Drop-ship %1$s: %2$s at %3$s"
+msgstr ""
+
+#. translators: %s: the distributor's own order reference
+#: includes/dropship/class-status-webhook.php:299
+#, php-format
+msgid "(ref %s)"
+msgstr ""
+
+#. translators: %s: comma-separated tracking numbers
+#: includes/dropship/class-status-webhook.php:307
+#, php-format
+msgid "Tracking: %s"
+msgstr ""
+
+#: includes/filter/blocks/product-filter-sidebar/render.php:192
+msgid "Minimum price"
+msgstr ""
+
+#: includes/filter/blocks/product-filter-sidebar/render.php:201
+msgid "Maximum price"
+msgstr ""
+
+#. translators: 1: filtered count 2: total catalog count
+#: includes/filter/blocks/product-filter-toolbar/render.php:83
+#, php-format
+msgid "Showing %1$s of %2$s"
+msgstr ""
+
+#: includes/filter/blocks/product-filter-toolbar/render.php:93
+msgid "Filtered: ALL"
+msgstr ""
+
+#: includes/filter/blocks/product-filter-toolbar/render.php:97
+msgid "Filtered:"
+msgstr ""
+
+#. translators: %s: filter chip label, e.g. "Caliber · 9mm"
+#: includes/filter/blocks/product-filter-toolbar/render.php:103
+#, php-format
+msgid "Remove filter %s"
+msgstr ""
+
+#: includes/filter/blocks/product-filter-toolbar/render.php:116
+msgid "Sort:"
+msgstr ""
+
+#: includes/filter/blocks/product-filter-toolbar/render.php:117
+msgid "Newest"
+msgstr ""
+
+#: includes/filter/blocks/product-filter-toolbar/render.php:118
+msgid "Price ↓"
+msgstr ""
+
+#: includes/filter/blocks/product-filter-toolbar/render.php:119
+msgid "Price ↑"
+msgstr ""
+
+#: includes/filter/blocks/product-filter-toolbar/render.php:120
+msgid "A–Z"
+msgstr ""
+
+#: includes/filter/blocks/product-filter-toolbar/render.php:121
+msgid "Grade ↓"
+msgstr ""
+
+#: includes/filter/blocks/product-filter-toolbar/render.php:122
+msgid "Grade ↑"
+msgstr ""
+
+#: includes/filter/helpers.php:26
+msgid "Category"
+msgstr ""
+
+#: includes/filter/helpers.php:28
+msgid "Caliber"
+msgstr ""
+
+#: includes/filter/helpers.php:29
+msgid "Action"
+msgstr ""
+
+#: includes/filter/helpers.php:30
+msgid "Era"
+msgstr ""
+
+#: includes/filter/helpers.php:31
+#: includes/catalog/blocks/block-editor.js:84
+msgid "Condition"
+msgstr ""
+
+#: includes/filter/helpers.php:47
+#: public/class-fulfillment-notice.php:79
+msgid "Availability"
+msgstr ""
+
+#: includes/filter/helpers.php:162
+#: includes/filter/helpers.php:510
+#: includes/filter/helpers.php:729
+msgid "In Stock"
+msgstr ""
+
+#: includes/pos/class-client.php:47
+msgid "The POS connection is not configured."
+msgstr ""
+
+#. translators: %d: HTTP status code
+#: includes/pos/class-client.php:201
+#, php-format
+msgid "The POS returned an error (%d)."
+msgstr ""
+
+#: includes/pos/class-client.php:221
+msgid "The POS could not be reached."
+msgstr ""
+
+#: includes/pos/class-connection-route.php:79
+msgid "Connect over HTTPS."
+msgstr ""
+
+#. translators: %s: why the POS refused or could not be reached
+#: includes/pos/class-connection-route.php:107
+#, php-format
+msgid "The shop could not reach the POS with these credentials: %s"
+msgstr ""
+
+#. translators: %s: field name
+#: includes/pos/class-connection-route.php:183
+#, php-format
+msgid "Missing %s."
+msgstr ""
+
+#: includes/pos/class-connection-route.php:190
+msgid "The POS address must be an https:// URL."
+msgstr ""
+
+#: includes/pos/class-connection.php:126
+msgid "Set the base URL, API key, and API secret first, then save."
+msgstr ""
+
+#: includes/pos/class-connection.php:138
+msgid "Connected."
+msgstr ""
+
+#: includes/seo/abilities/register.php:41
+msgid "SEO management abilities — read and write meta, analyse posts, manage product listings, and audit the site."
+msgstr ""
+
+#: includes/seo/abilities/register.php:68
+msgid "Get SEO Meta"
+msgstr ""
+
+#: includes/seo/abilities/register.php:69
+msgid "Returns stored and resolved SEO meta for a post or term."
+msgstr ""
+
+#: includes/seo/abilities/register.php:76
+msgid "Post or term ID."
+msgstr ""
+
+#: includes/seo/abilities/register.php:82
+msgid "Whether id refers to a post or a term."
+msgstr ""
+
+#: includes/seo/abilities/register.php:110
+msgid "Analyse Post SEO"
+msgstr ""
+
+#: includes/seo/abilities/register.php:111
+msgid "Runs the SEO analyser for a post and returns a score with per-check results."
+msgstr ""
+
+#: includes/seo/abilities/register.php:118
+msgid "Post ID to analyse."
+msgstr ""
+
+#: includes/seo/abilities/register.php:146
+msgid "Get SEO Settings"
+msgstr ""
+
+#: includes/seo/abilities/register.php:147
+msgid "Returns the current global SEO settings."
+msgstr ""
+
+#: includes/seo/abilities/register.php:187
+msgid "List Products (SEO)"
+msgstr ""
+
+#: includes/seo/abilities/register.php:188
+msgid "Returns a paginated list of WooCommerce products with their SEO scores and meta status. Supports filtering by category, era, low score, and missing meta."
+msgstr ""
+
+#: includes/seo/abilities/register.php:195
+msgid "Maximum number of products to return (default 20, max 100)."
+msgstr ""
+
+#: includes/seo/abilities/register.php:199
+msgid "1-based page number (default 1)."
+msgstr ""
+
+#: includes/seo/abilities/register.php:203
+msgid "product_cat slug to filter by."
+msgstr ""
+
+#: includes/seo/abilities/register.php:207
+msgid "pa_era attribute slug to filter by."
+msgstr ""
+
+#: includes/seo/abilities/register.php:211
+msgid "When true, return only products whose CACHED SEO score is < 70. Not an audit signal: scores are written lazily when a product is analyzed and never recomputed on read, so a stale score can flag a product that has since been fixed, and a product that was never analyzed has no score at all and is skipped rather than reported. The filter is also applied after paging, so a page can come back short. Use it to find candidates, not to measure coverage."
+msgstr ""
+
+#: includes/seo/abilities/register.php:215
+msgid "When true, return only products without an SEO description set."
+msgstr ""
+
+#: includes/seo/abilities/register.php:246
+msgid "Get Product (SEO)"
+msgstr ""
+
+#: includes/seo/abilities/register.php:247
+msgid "Returns a rich snapshot of a WooCommerce product including SEO data, attributes, and analysis score."
+msgstr ""
+
+#: includes/seo/abilities/register.php:254
+msgid "Product (post) ID."
+msgstr ""
+
+#: includes/seo/abilities/register.php:282
+msgid "Suggest SEO Meta"
+msgstr ""
+
+#: includes/seo/abilities/register.php:283
+msgid "Returns a read-only context payload (title, content excerpt, current meta, brand voice note) for an AI agent to generate SEO suggestions. Does not write anything."
+msgstr ""
+
+#: includes/seo/abilities/register.php:290
+msgid "Post/product ID."
+msgstr ""
+
+#: includes/seo/abilities/register.php:318
+msgid "Audit Site SEO"
+msgstr ""
+
+#: includes/seo/abilities/register.php:319
+msgid "Scans a batch of posts or products for SEO issues and returns an aggregated report sorted by severity."
+msgstr ""
+
+#: includes/seo/abilities/register.php:326
+msgid "Post type to audit (default: product)."
+msgstr ""
+
+#: includes/seo/abilities/register.php:330
+msgid "Number of posts to scan (default 50)."
+msgstr ""
+
+#: includes/seo/abilities/register.php:364
+msgid "Set SEO Meta"
+msgstr ""
+
+#: includes/seo/abilities/register.php:365
+msgid "Sanitises and persists SEO meta fields for a post, recording a change-log row for every field that actually changed."
+msgstr ""
+
+#: includes/seo/abilities/register.php:372
+msgid "Target post ID."
+msgstr ""
+
+#: includes/seo/abilities/register.php:376
+msgid "Map of SEO meta field names to new values."
+msgstr ""
+
+#: includes/seo/abilities/register.php:404
+msgid "Bulk Set SEO Meta"
+msgstr ""
+
+#: includes/seo/abilities/register.php:405
+msgid "Applies SEO meta field updates to multiple posts in one call. Returns per-item success/failure."
+msgstr ""
+
+#: includes/seo/abilities/register.php:412
+msgid "Array of {id, fields} objects to update."
+msgstr ""
+
+#: includes/seo/abilities/register.php:462
+msgid "Update SEO Settings"
+msgstr ""
+
+#: includes/seo/abilities/register.php:463
+msgid "Merges a patch into global SEO settings and logs each changed key."
+msgstr ""
+
+#: includes/seo/abilities/register.php:470
+msgid "Top-level settings keys to update."
+msgstr ""
+
+#: includes/seo/abilities/register.php:498
+msgid "Update Product (SEO)"
+msgstr ""
+
+#: includes/seo/abilities/register.php:499
+msgid "Sanitises and writes a subset of product fields (WooCommerce content + SEO meta), logging each changed field."
+msgstr ""
+
+#: includes/seo/abilities/register.php:506
+msgid "Product ID."
+msgstr ""
+
+#: includes/seo/abilities/register.php:510
+msgid "Map of product field names to new values."
+msgstr ""
+
+#: includes/seo/abilities/register.php:538
+msgid "Bulk Optimise Products"
+msgstr ""
+
+#: includes/seo/abilities/register.php:539
+msgid "Applies field updates to a list of products in one call. Returns per-item success/failure and error messages."
+msgstr ""
+
+#: includes/seo/abilities/register.php:546
+msgid "Array of {id, fields} product update descriptors."
+msgstr ""
+
+#: includes/seo/admin/Dashboard_Page.php:43
+#: includes/seo/admin/Dashboard_Page.php:44
+#: includes/seo/admin/Dashboard_Page.php:74
+msgid "SEO Health"
+msgstr ""
+
+#: includes/seo/admin/Dashboard_Page.php:75
+msgid "Site-wide audit of your product catalog."
+msgstr ""
+
+#: includes/seo/admin/Dashboard_Page.php:89
+msgid "Site SEO score"
+msgstr ""
+
+#. translators: %s: number of products scanned (already bolded).
+#: includes/seo/admin/Dashboard_Page.php:94
+#, php-format
+msgid "Weighted across %s products. Resolve high-severity issues first."
+msgstr ""
+
+#: includes/seo/admin/Dashboard_Page.php:105
+msgid "Scanned"
+msgstr ""
+
+#: includes/seo/admin/Dashboard_Page.php:105
+msgid "products"
+msgstr ""
+
+#: includes/seo/admin/Dashboard_Page.php:106
+msgid "High"
+msgstr ""
+
+#: includes/seo/admin/Dashboard_Page.php:106
+msgid "fix first"
+msgstr ""
+
+#: includes/seo/admin/Dashboard_Page.php:107
+msgid "Medium"
+msgstr ""
+
+#: includes/seo/admin/Dashboard_Page.php:107
+msgid "should fix"
+msgstr ""
+
+#: includes/seo/admin/Dashboard_Page.php:108
+msgid "Low"
+msgstr ""
+
+#: includes/seo/admin/Dashboard_Page.php:108
+msgid "optional"
+msgstr ""
+
+#: includes/seo/admin/Dashboard_Page.php:119
+msgid "All clear — no SEO issues found."
+msgstr ""
+
+#: includes/seo/admin/Dashboard_Page.php:131
+msgid "Audit results"
+msgstr ""
+
+#. translators: 1: total issue count, 2: number of products with issues.
+#: includes/seo/admin/Dashboard_Page.php:136
+#, php-format
+msgid "%1$d issues across %2$d products"
+msgstr ""
+
+#. translators: %d: number of issues.
+#: includes/seo/admin/Dashboard_Page.php:147
+#, php-format
+msgid "All %d"
+msgstr ""
+
+#. translators: %d: number of issues.
+#: includes/seo/admin/Dashboard_Page.php:148
+#, php-format
+msgid "High %d"
+msgstr ""
+
+#. translators: %d: number of issues.
+#: includes/seo/admin/Dashboard_Page.php:149
+#, php-format
+msgid "Medium %d"
+msgstr ""
+
+#. translators: %d: number of issues.
+#: includes/seo/admin/Dashboard_Page.php:150
+#, php-format
+msgid "Low %d"
+msgstr ""
+
+#: includes/seo/admin/Dashboard_Page.php:157
+msgid "Issues"
+msgstr ""
+
+#: includes/seo/admin/Dashboard_Page.php:197
+msgid "Edit"
+msgstr ""
+
+#: includes/seo/admin/Redirects_Page.php:84
+msgid "Manage 301/302 redirects and turn logged 404s into rules."
+msgstr ""
+
+#: includes/seo/admin/Redirects_Page.php:91
+msgid "Redirect saved."
+msgstr ""
+
+#: includes/seo/admin/Redirects_Page.php:103
+msgid "New rule"
+msgstr ""
+
+#: includes/seo/admin/Redirects_Page.php:104
+msgid "Add redirect"
+msgstr ""
+
+#: includes/seo/admin/Redirects_Page.php:120
+#: includes/seo/admin/Redirects_Page.php:201
+msgid "Target"
+msgstr ""
+
+#: includes/seo/admin/Redirects_Page.php:126
+#: includes/seo/admin/Redirects_Page.php:202
+msgid "Type"
+msgstr ""
+
+#: includes/seo/admin/Redirects_Page.php:128
+msgid "301 — Permanent"
+msgstr ""
+
+#: includes/seo/admin/Redirects_Page.php:129
+msgid "302 — Temporary"
+msgstr ""
+
+#: includes/seo/admin/Redirects_Page.php:130
+msgid "307 — Preserve method"
+msgstr ""
+
+#: includes/seo/admin/Redirects_Page.php:135
+msgid "Add"
+msgstr ""
+
+#: includes/seo/admin/Redirects_Page.php:148
+msgid "Existing"
+msgstr ""
+
+#: includes/seo/admin/Redirects_Page.php:149
+msgid "Active redirects"
+msgstr ""
+
+#: includes/seo/admin/Redirects_Page.php:157
+msgid "The shadowed-product check could not run, so this list may be hiding a rule that overrides a live product page. This is not an all-clear."
+msgstr ""
+
+#. translators: %d: number of redirect rules that sit on a live product's URL.
+#: includes/seo/admin/Redirects_Page.php:178
+#, php-format
+msgid "%d redirect sits on a live product&#8217;s own URL."
+msgid_plural "%d redirects sit on live products&#8217; own URLs."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: comma-separated product names.
+#: includes/seo/admin/Redirects_Page.php:186
+#, php-format
+msgid "Affected: %s. Those products stay reachable only because a front-end guard suppresses these rules; if such a product is ever drafted, the rule takes over and sends buyers elsewhere."
+msgstr ""
+
+#: includes/seo/admin/Redirects_Page.php:195
+msgid "No redirects defined yet."
+msgstr ""
+
+#: includes/seo/admin/Redirects_Page.php:203
+#: includes/seo/admin/Redirects_Page.php:275
+msgid "Hits"
+msgstr ""
+
+#: includes/seo/admin/Redirects_Page.php:219
+msgid "Shadowing a live product"
+msgstr ""
+
+#. translators: 1: product title, 2: product ID.
+#: includes/seo/admin/Redirects_Page.php:223
+#, php-format
+msgid "this path is the URL of %1$s (#%2$d), which is on sale. Visitors are only kept on that product by a front-end guard; if it is ever drafted, this rule takes over and sends them to the target above instead. Delete it unless you know why it is here."
+msgstr ""
+
+#: includes/seo/admin/Redirects_Page.php:244
+msgid "Delete this redirect?"
+msgstr ""
+
+#: includes/seo/admin/Redirects_Page.php:262
+#: public/class-ajax-handler.php:356
+msgid "Not found"
+msgstr ""
+
+#: includes/seo/admin/Redirects_Page.php:263
+msgid "404 log"
+msgstr ""
+
+#: includes/seo/admin/Redirects_Page.php:266
+msgid "Turn misses into redirects"
+msgstr ""
+
+#: includes/seo/admin/Redirects_Page.php:269
+msgid "No 404s logged yet."
+msgstr ""
+
+#: includes/seo/admin/Redirects_Page.php:274
+msgid "URL"
+msgstr ""
+
+#: includes/seo/admin/Redirects_Page.php:276
+msgid "Last seen"
+msgstr ""
+
+#: includes/seo/admin/Redirects_Page.php:277
+msgid "Referrer"
+msgstr ""
+
+#: includes/seo/admin/Redirects_Page.php:295
+msgid "Create redirect"
+msgstr ""
+
+#: includes/seo/admin/Redirects_Page.php:315
+#: includes/seo/admin/Redirects_Page.php:337
+#: includes/seo/admin/Settings_Page.php:350
+msgid "You do not have permission to perform this action."
+msgstr ""
+
+#: includes/seo/admin/Settings_Page.php:62
+#: includes/seo/admin/Settings_Page.php:95
+msgid "SEO Settings"
+msgstr ""
+
+#: includes/seo/admin/Settings_Page.php:96
+msgid "Titles, descriptions, social, and local business profile."
+msgstr ""
+
+#: includes/seo/admin/Settings_Page.php:103
+msgid "SEO settings saved."
+msgstr ""
+
+#: includes/seo/admin/Settings_Page.php:110
+msgid "The IndexNow key was not saved: it contains characters the protocol does not allow (letters, digits and dashes only). The previous key is unchanged."
+msgstr ""
+
+#: includes/seo/admin/Settings_Page.php:185
+msgid "Post/product title"
+msgstr ""
+
+#: includes/seo/admin/Settings_Page.php:186
+msgid "Separator"
+msgstr ""
+
+#: includes/seo/admin/Settings_Page.php:187
+msgid "Site name"
+msgstr ""
+
+#: includes/seo/admin/Settings_Page.php:188
+msgid "Excerpt"
+msgstr ""
+
+#: includes/seo/admin/Settings_Page.php:189
+msgid "Primary category"
+msgstr ""
+
+#: includes/seo/admin/Settings_Page.php:211
+#: admin/app/build/index.js:13
+msgid "Discard"
+msgstr ""
+
+#: includes/seo/admin/Settings_Page.php:214
+msgid "Save SEO settings"
+msgstr ""
+
+#: includes/seo/admin/Settings_Page.php:258
+msgid "One profile URL per line — feeds LocalBusiness schema."
+msgstr ""
+
+#: includes/seo/admin/Settings_Page.php:260
+msgid "One schedule per line, 24-hour times: \"Tu-Sa 10:30-18:30\". Days may be Mo/Tue/Tuesday, a range (Tu-Sa) or a list (Mo,We,Fr). AM/PM is not accepted. Anything unparseable publishes no opening hours at all — the audit above says so when that happens."
+msgstr ""
+
+#: includes/seo/admin/Settings_Page.php:262
+msgid "One or two sentences describing the business. Falls back to the site tagline."
+msgstr ""
+
+#: includes/seo/admin/Settings_Page.php:264
+msgid "Appended to the generated robots.txt."
+msgstr ""
+
+#: includes/seo/admin/Settings_Page.php:284
+msgid "Attachment ID used when a page has no image (0 = none)."
+msgstr ""
+
+#: includes/seo/admin/Settings_Page.php:303
+msgid "Initialism or trading name. Empty = not stated."
+msgstr ""
+
+#: includes/seo/admin/Settings_Page.php:305
+msgid "Comma-separated; each becomes a City in the store's structured data, e.g. \"Plano TX, Dallas-Fort Worth\". Do not put a comma inside one area — each comma starts a new one."
+msgstr ""
+
+#: includes/seo/admin/Settings_Page.php:310
+msgid "Generate"
+msgstr ""
+
+#: includes/seo/admin/Settings_Page.php:312
+msgid "Announces changed URLs to Bing, Yandex, Seznam and Naver — Google does not use IndexNow. Generate a key, save, then confirm it is served at /<key>.txt. Empty switches the whole feature off."
+msgstr ""
+
+#: includes/seo/blocks/breadcrumb/render.php:61
+msgid "Shop"
+msgstr ""
+
+#: includes/seo/blocks/breadcrumb/render.php:100
+msgid "Breadcrumb"
+msgstr ""
+
+#. translators: 1: caliber 2: site name
+#: includes/seo/engine/Resolver.php:68
+#, php-format
+msgid "%1$s firearms and gear at %2$s: current stock with photos, prices and condition notes. Firearms ship to your local FFL."
+msgstr ""
+
+#. translators: 1: era 2: site name
+#: includes/seo/engine/Resolver.php:72
+#, php-format
+msgid "%1$s-era firearms at %2$s: collectible and surplus guns with photos, prices and condition notes, shipped to your local FFL."
+msgstr ""
+
+#. translators: 1: brand 2: site name
+#: includes/seo/engine/Resolver.php:76
+#, php-format
+msgid "%1$s for sale at %2$s: current stock with photos, prices, specs and condition notes, updated as new items arrive."
+msgstr ""
+
+#. translators: 1: blog category 2: site name
+#: includes/seo/engine/Resolver.php:81
+#, php-format
+msgid "Articles in %1$s from %2$s: identification, markings, history and buying advice for collectible and military firearms."
+msgstr ""
+
+#. translators: 1: product category 2: site name
+#: includes/seo/engine/Resolver.php:85
+#, php-format
+msgid "Shop %1$s at %2$s: current stock with photos, prices and condition notes, updated as new items arrive and others sell."
+msgstr ""
+
+#. translators: %d: page number
+#: includes/seo/engine/Resolver.php:137
+#, php-format
+msgid "Page %d"
+msgstr ""
+
+#: includes/seo/engine/Resolver.php:279
+msgid "Browse our catalog of firearms, optics and accessories."
+msgstr ""
+
+#: opengunstore.php:32
+msgid "OpenGunstore is not running while the old FFL Core plugin is active. Deactivate FFL Core."
+msgstr ""
+
+#: public/class-ajax-handler.php:80
+msgid "Enter the full 15-character FFL number, or clear it to search by ZIP."
+msgstr ""
+
+#: public/class-ajax-handler.php:87
+msgid "That is a Curio & Relic (Type 03) license, not a dealer's. Enter your dealer's FFL number."
+msgstr ""
+
+#: public/class-ajax-handler.php:89
+msgid "To ship to your own licensed premises, choose C&R above."
+msgstr ""
+
+#: public/class-ajax-handler.php:133
+msgid "Too many searches from your connection — please wait a moment and try again."
+msgstr ""
+
+#: public/class-ajax-handler.php:154
+msgid "FFL dealer lookup is temporarily unavailable. Please try again in a moment, or contact us and we will help you complete your order."
+msgstr ""
+
+#: public/class-ajax-handler.php:201
+msgid "Too many uploads from your connection — please wait a few minutes and try again."
+msgstr ""
+
+#: public/class-ajax-handler.php:207
+#: public/class-ajax-handler.php:251
+msgid "Missing file"
+msgstr ""
+
+#: public/class-ajax-handler.php:214
+msgid "Uploads are temporarily unavailable. Please try again later."
+msgstr ""
+
+#. translators: %s license number
+#: public/class-ajax-handler.php:269
+#, php-format
+msgid "Signed FFL copy uploaded for %s."
+msgstr ""
+
+#: public/class-ajax-handler.php:298
+msgid "Bad payload"
+msgstr ""
+
+#. translators: %d number of items updated
+#: public/class-ajax-handler.php:330
+#, php-format
+msgid "Firearm serial numbers updated (%d item(s))."
+msgstr ""
+
+#: public/class-ajax-handler.php:351
+msgid "No filename"
+msgstr ""
+
+#: public/class-cart-addon-services.php:64
+msgid "Add-on Services"
+msgstr ""
+
+#: public/class-ffl-widget.php:68
+msgid "Mixed shipment"
+msgstr ""
+
+#: public/class-ffl-widget.php:69
+#: block/build/frontend.js:6
+msgid "Firearms ship to your selected FFL dealer. Other items ship to your shipping address."
+msgstr ""
+
+#: public/class-ffl-widget.php:73
+msgid "Select an FFL Dealer"
+msgstr ""
+
+#: public/class-ffl-widget.php:75
+msgid "Firearms ship to a licensed dealer near you. Find one below:"
+msgstr ""
+
+#: public/class-ffl-widget.php:77
+#: block/build/frontend.js:6
+msgid "A firearm on this order ships from our distributor directly to the dealer you choose."
+msgstr ""
+
+#: public/class-ffl-widget.php:81
+msgid "Before you order, contact your FFL dealer to confirm they will accept the transfer."
+msgstr ""
+
+#: public/class-ffl-widget.php:88
+msgid "I want to pick up at the store"
+msgstr ""
+
+#: public/class-ffl-widget.php:96
+msgid "ZIP"
+msgstr ""
+
+#: public/class-ffl-widget.php:100
+msgid "Radius (mi)"
+msgstr ""
+
+#: public/class-ffl-widget.php:109
+msgid "Name (optional)"
+msgstr ""
+
+#: public/class-ffl-widget.php:112
+#: block/build/frontend.js:6
+msgid "Search"
+msgstr ""
+
+#: public/class-ffl-widget.php:130
+msgid "Upload Document"
+msgstr ""
+
+#: public/class-ffl-widget.php:134
+msgid "PDF, JPG, or PNG. Optional — upload only if required."
+msgstr ""
+
+#: public/class-sell-ajax.php:100
+msgid "Your photos are too large to send together. Remove one and try again."
+msgstr ""
+
+#: public/class-sell-ajax.php:139
+msgid "Too many submissions from your connection — please wait a few minutes and try again."
+msgstr ""
+
+#. translators: %d max number of photos
+#: public/class-sell-ajax.php:161
+#, php-format
+msgid "Please add 1–%d photos."
+msgstr ""
+
+#: public/class-sell-ajax.php:172
+msgid "We are temporarily unable to accept photo submissions. Please email us and we will help you directly."
+msgstr ""
+
+#: public/class-sell-ajax.php:181
+msgid "A photo failed to upload — please try again."
+msgstr ""
+
+#: public/class-sell-ajax.php:211
+msgid "We could not send your submission right now. Please try again in a few minutes."
+msgstr ""
+
+#: public/class-sell-ajax.php:291
+msgid "Bad link"
+msgstr ""
+
+#: public/class-sell-ajax.php:295
+msgid "Not found — the photo may have been removed by the retention cleanup."
+msgstr ""
+
+#: public/class-sell-form.php:84
+msgid "Please confirm before sending."
+msgstr ""
+
+#: public/class-sell-form.php:85
+msgid "Please add at least one photo."
+msgstr ""
+
+#. translators: %s max size like "8 MB"
+#: public/class-sell-form.php:88
+#, php-format
+msgid "Each photo must be %s or smaller."
+msgstr ""
+
+#. translators: %d max number of photos
+#: public/class-sell-form.php:90
+#, php-format
+msgid "You can add up to %d photos."
+msgstr ""
+
+#: public/class-sell-form.php:91
+msgid "That photo is already added."
+msgstr ""
+
+#: public/class-sell-form.php:92
+msgid "Photos are too large to send together — remove one and try again."
+msgstr ""
+
+#: public/class-sell-form.php:93
+msgid "Please fix the highlighted fields."
+msgstr ""
+
+#: public/class-sell-form.php:95
+msgid "Sending…"
+msgstr ""
+
+#: public/class-sell-form.php:96
+msgid "Remove photo"
+msgstr ""
+
+#: public/class-sell-form.php:97
+msgid "Request received."
+msgstr ""
+
+#. translators: 1: reference code, 2: email address
+#: public/class-sell-form.php:99
+#, php-format
+msgid "Your reference code is %1$s. We review every submission and will reply to %2$s within 2 business days."
+msgstr ""
+
+#: public/class-sell-form.php:147
+msgid "01 · The Firearm"
+msgstr ""
+
+#: public/class-sell-form.php:150
+msgid "Firearm type *"
+msgstr ""
+
+#: public/class-sell-form.php:152
+#: public/class-sell-form.php:173
+#: public/class-sell-form.php:271
+msgid "Select…"
+msgstr ""
+
+#: public/class-sell-form.php:159
+msgid "Manufacturer *"
+msgstr ""
+
+#: public/class-sell-form.php:160
+msgid "Smith & Wesson, Colt, Ruger…"
+msgstr ""
+
+#: public/class-sell-form.php:163
+msgid "Model *"
+msgstr ""
+
+#: public/class-sell-form.php:167
+msgid "Caliber *"
+msgstr ""
+
+#: public/class-sell-form.php:168
+msgid "9mm, .45 ACP, 12 GA…"
+msgstr ""
+
+#: public/class-sell-form.php:171
+msgid "Original box included? *"
+msgstr ""
+
+#: public/class-sell-form.php:175
+msgid "No"
+msgstr ""
+
+#: public/class-sell-form.php:181
+msgid "Condition *"
+msgstr ""
+
+#: public/class-sell-form.php:182
+msgid "Pick the line that best describes it — an honest grade gets you an accurate offer."
+msgstr ""
+
+#: public/class-sell-form.php:198
+msgid "Serial number (optional)"
+msgstr ""
+
+#: public/class-sell-form.php:202
+msgid "Included accessories (optional)"
+msgstr ""
+
+#: public/class-sell-form.php:203
+msgid "Extra magazines, optics, holster, paperwork…"
+msgstr ""
+
+#: public/class-sell-form.php:206
+msgid "Additional details (optional)"
+msgstr ""
+
+#: public/class-sell-form.php:207
+msgid "Anything else we should know — history, modifications, known faults, asking price…"
+msgstr ""
+
+#: public/class-sell-form.php:214
+msgid "02 · Photos"
+msgstr ""
+
+#. translators: 1: max number of photos, 2: max size like "8 MB"
+#: public/class-sell-form.php:218
+#, php-format
+msgid "1–%1$d photos · JPG, PNG or WebP · %2$s each. Show both sides, and any markings or wear."
+msgstr ""
+
+#: public/class-sell-form.php:225
+msgid "Add photos"
+msgstr ""
+
+#: public/class-sell-form.php:233
+msgid "03 · Contact"
+msgstr ""
+
+#: public/class-sell-form.php:236
+msgid "Name *"
+msgstr ""
+
+#: public/class-sell-form.php:240
+msgid "Email *"
+msgstr ""
+
+#: public/class-sell-form.php:244
+msgid "Phone *"
+msgstr ""
+
+#: public/class-sell-form.php:248
+msgid "Preferred contact method *"
+msgstr ""
+
+#: public/class-sell-form.php:256
+msgid "Street address *"
+msgstr ""
+
+#: public/class-sell-form.php:260
+msgid "Apartment, suite, unit (optional)"
+msgstr ""
+
+#: public/class-sell-form.php:264
+msgid "City *"
+msgstr ""
+
+#: public/class-sell-form.php:268
+msgid "State *"
+msgstr ""
+
+#: public/class-sell-form.php:278
+msgid "TX"
+msgstr ""
+
+#: public/class-sell-form.php:282
+msgid "ZIP *"
+msgstr ""
+
+#: public/class-sell-form.php:283
+msgid "75201"
+msgstr ""
+
+#: public/class-sell-form.php:286
+msgid "We ask for your address because shipping and transfer rules differ by state — it is never published."
+msgstr ""
+
+#: public/class-sell-form.php:290
+msgid "04 · Confirm & Send"
+msgstr ""
+
+#: public/class-sell-form.php:294
+msgid "I confirm this information is accurate and that I am the lawful owner of this firearm."
+msgstr ""
+
+#: public/class-sell-form.php:297
+msgid "Website"
+msgstr ""
+
+#: public/class-sell-form.php:300
+msgid "Request an Offer →"
+msgstr ""
+
+#: admin/app/build/index.js:1
+msgid "Not set"
+msgstr ""
+
+#: admin/app/build/index.js:1
+msgid "Stored"
+msgstr ""
+
+#: admin/app/build/index.js:1
+msgid "Customer's address"
+msgstr ""
+
+#: admin/app/build/index.js:1
+msgid "Firearms go to the dealer, everything else ships home."
+msgstr ""
+
+#: admin/app/build/index.js:1
+msgid "The dealer"
+msgstr ""
+
+#: admin/app/build/index.js:1
+msgid "The whole order ships to the dealer."
+msgstr ""
+
+#: admin/app/build/index.js:1
+msgid "Mixed cart ships to"
+msgstr ""
+
+#: admin/app/build/index.js:1
+msgid "Your store"
+msgstr ""
+
+#: admin/app/build/index.js:1
+#: admin/app/build/index.js:13
+msgid "Store name"
+msgstr ""
+
+#: admin/app/build/index.js:1
+#: admin/app/build/index.js:13
+msgid "Legal name"
+msgstr ""
+
+#: admin/app/build/index.js:1
+#: admin/app/build/index.js:13
+msgid "Phone"
+msgstr ""
+
+#: admin/app/build/index.js:1
+#: admin/app/build/index.js:13
+msgid "Public email"
+msgstr ""
+
+#: admin/app/build/index.js:1
+msgid "Where dealer search comes from"
+msgstr ""
+
+#: admin/app/build/index.js:1
+msgid "FFL source"
+msgstr ""
+
+#: admin/app/build/index.js:1
+msgid "OpenGunstore POS"
+msgstr ""
+
+#: admin/app/build/index.js:1
+#: admin/app/build/index.js:13
+msgid "FFL data service"
+msgstr ""
+
+#: admin/app/build/index.js:1
+msgid "Built-in ATF list"
+msgstr ""
+
+#: admin/app/build/index.js:1
+msgid "How to connect from the POS"
+msgstr ""
+
+#: admin/app/build/index.js:1
+#: admin/app/build/index.js:13
+msgid "Endpoint URL"
+msgstr ""
+
+#: admin/app/build/index.js:1
+#: admin/app/build/index.js:13
+msgid "Client ID"
+msgstr ""
+
+#: admin/app/build/index.js:1
+#: admin/app/build/index.js:13
+msgid "API key"
+msgstr ""
+
+#: admin/app/build/index.js:1
+msgid "Only an administrator can enter the data service key."
+msgstr ""
+
+#. translators: 1: listing month as YYYY-MM, 2: number of licenses
+#: admin/app/build/index.js:2
+#, js-format
+msgid "ATF listing %1$s · %2$s licenses"
+msgstr ""
+
+#: admin/app/build/index.js:2
+msgid "The list is importing."
+msgstr ""
+
+#: admin/app/build/index.js:2
+#: admin/app/build/index.js:7
+#: admin/app/build/index.js:13
+msgid "Checkout"
+msgstr ""
+
+#: admin/app/build/index.js:2
+msgid "In-store pickup FFL number"
+msgstr ""
+
+#. translators: 1: current step, 2: number of steps
+#: admin/app/build/index.js:3
+#, js-format
+msgid "Step %1$d of %2$d"
+msgstr ""
+
+#: admin/app/build/index.js:3
+msgid "Skip"
+msgstr ""
+
+#: admin/app/build/index.js:3
+msgid "Finish"
+msgstr ""
+
+#: admin/app/build/index.js:3
+msgid "Continue"
+msgstr ""
+
+#: admin/app/build/index.js:3
+msgid "Upload newer list"
+msgstr ""
+
+#: admin/app/build/index.js:3
+msgid "Upload list"
+msgstr ""
+
+#: admin/app/build/index.js:3
+#: admin/app/build/index.js:13
+msgid "Connected"
+msgstr ""
+
+#: admin/app/build/index.js:3
+#: admin/app/build/index.js:13
+msgid "Not connected"
+msgstr ""
+
+#: admin/app/build/index.js:3
+#: admin/app/build/index.js:13
+msgid "Connection"
+msgstr ""
+
+#: admin/app/build/index.js:3
+#: admin/app/build/index.js:13
+msgid "Connect"
+msgstr ""
+
+#: admin/app/build/index.js:3
+msgid "FFL list"
+msgstr ""
+
+#. translators: 1: month of the ATF listing, 2: number of licenses
+#: admin/app/build/index.js:4
+#, js-format
+msgid "%1$s · %2$s licenses"
+msgstr ""
+
+#. translators: %d: days since the listing month began
+#: admin/app/build/index.js:5
+#, js-format
+msgid "%d day old"
+msgid_plural "%d days old"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: why the import failed
+#: admin/app/build/index.js:6
+#, js-format
+msgid "Import failed: %s"
+msgstr ""
+
+#: admin/app/build/index.js:6
+msgid "Not imported yet"
+msgstr ""
+
+#. translators: %s: date and time
+#: admin/app/build/index.js:7
+#, js-format
+msgid "Checkout used this list on %s: the data service did not answer."
+msgstr ""
+
+#: admin/app/build/index.js:7
+msgid "On"
+msgstr ""
+
+#: admin/app/build/index.js:7
+msgid "Off"
+msgstr ""
+
+#: admin/app/build/index.js:7
+msgid "Dealer search"
+msgstr ""
+
+#: admin/app/build/index.js:7
+#: admin/app/build/index.js:13
+msgid "In-store pickup"
+msgstr ""
+
+#: admin/app/build/index.js:7
+msgid "C&R transfers"
+msgstr ""
+
+#: admin/app/build/index.js:7
+msgid "Checkout settings"
+msgstr ""
+
+#. translators: %d: number of orders
+#: admin/app/build/index.js:9
+#, js-format
+msgid "%d order needs a dealer"
+msgid_plural "%d orders need a dealer"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: number of orders
+#: admin/app/build/index.js:11
+#, js-format
+msgid "%d completed order is missing serial numbers"
+msgid_plural "%d completed orders are missing serial numbers"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: number of orders
+#: admin/app/build/index.js:13
+#, js-format
+msgid "%d order has no signed FFL copy"
+msgid_plural "%d orders have no signed FFL copy"
+msgstr[0] ""
+msgstr[1] ""
+
+#: admin/app/build/index.js:13
+msgid "Needs attention"
+msgstr ""
+
+#: admin/app/build/index.js:13
+msgid "Nothing needs attention"
+msgstr ""
+
+#: admin/app/build/index.js:13
+msgid "View"
+msgstr ""
+
+#: admin/app/build/index.js:13
+msgid "Always on"
+msgstr ""
+
+#: admin/app/build/index.js:13
+msgid "Configure"
+msgstr ""
+
+#: admin/app/build/index.js:13
+msgid "Email logo"
+msgstr ""
+
+#: admin/app/build/index.js:13
+msgid "Choose logo"
+msgstr ""
+
+#: admin/app/build/index.js:13
+msgid "Test"
+msgstr ""
+
+#: admin/app/build/index.js:13
+msgid "Undo"
+msgstr ""
+
+#: admin/app/build/index.js:13
+msgid "Change undone"
+msgstr ""
+
+#: admin/app/build/index.js:13
+msgid "Product page notice"
+msgstr ""
+
+#: admin/app/build/index.js:13
+msgid "Pickup FFL number"
+msgstr ""
+
+#: admin/app/build/index.js:13
+msgid "C&R (Type 03) transfers"
+msgstr ""
+
+#: admin/app/build/index.js:13
+msgid "Check the license copy before the firearm ships."
+msgstr ""
+
+#: admin/app/build/index.js:13
+msgid "Shipping price includes sales tax"
+msgstr ""
+
+#: admin/app/build/index.js:13
+msgid "Cart add-on product IDs"
+msgstr ""
+
+#: admin/app/build/index.js:13
+msgid "We Buy Guns form"
+msgstr ""
+
+#: admin/app/build/index.js:13
+msgid "Notification email"
+msgstr ""
+
+#: admin/app/build/index.js:13
+msgid "Keep customer photos (days, 0 = forever)"
+msgstr ""
+
+#: admin/app/build/index.js:13
+msgid "The We Buy Guns form is off."
+msgstr ""
+
+#: admin/app/build/index.js:13
+msgid "Sender"
+msgstr ""
+
+#: admin/app/build/index.js:13
+msgid "From address"
+msgstr ""
+
+#: admin/app/build/index.js:13
+msgid "Reply-to address"
+msgstr ""
+
+#: admin/app/build/index.js:13
+msgid "Mailing address"
+msgstr ""
+
+#: admin/app/build/index.js:13
+msgid "Google review link"
+msgstr ""
+
+#: admin/app/build/index.js:13
+msgid "Tagline"
+msgstr ""
+
+#: admin/app/build/index.js:13
+msgid "New subscriber coupon"
+msgstr ""
+
+#: admin/app/build/index.js:13
+msgid "Email first-time subscribers a single-use code"
+msgstr ""
+
+#: admin/app/build/index.js:13
+msgid "Amount ($)"
+msgstr ""
+
+#: admin/app/build/index.js:13
+msgid "Minimum order ($)"
+msgstr ""
+
+#: admin/app/build/index.js:13
+msgid "Days valid"
+msgstr ""
+
+#: admin/app/build/index.js:13
+msgid "Email text"
+msgstr ""
+
+#: admin/app/build/index.js:13
+msgid "Signup forms"
+msgstr ""
+
+#: admin/app/build/index.js:13
+msgid "Heading"
+msgstr ""
+
+#: admin/app/build/index.js:13
+msgid "Text"
+msgstr ""
+
+#: admin/app/build/index.js:13
+msgid "Footer heading"
+msgstr ""
+
+#: admin/app/build/index.js:13
+msgid "Sold-out products"
+msgstr ""
+
+#: admin/app/build/index.js:13
+msgid "Welcome email"
+msgstr ""
+
+#: admin/app/build/index.js:13
+msgid "Intro"
+msgstr ""
+
+#: admin/app/build/index.js:13
+msgid "Shop button"
+msgstr ""
+
+#: admin/app/build/index.js:13
+msgid "Questions line"
+msgstr ""
+
+#: admin/app/build/index.js:13
+msgid "Coupon reminder"
+msgstr ""
+
+#: admin/app/build/index.js:13
+msgid "Back-in-stock email"
+msgstr ""
+
+#: admin/app/build/index.js:13
+msgid "New arrivals email"
+msgstr ""
+
+#: admin/app/build/index.js:13
+msgid "Review request email"
+msgstr ""
+
+#: admin/app/build/index.js:13
+msgid "Thanks"
+msgstr ""
+
+#: admin/app/build/index.js:13
+msgid "Only an administrator can change the connection."
+msgstr ""
+
+#: admin/app/build/index.js:13
+msgid "Reconnect"
+msgstr ""
+
+#: admin/app/build/index.js:13
+msgid "Disconnect"
+msgstr ""
+
+#: admin/app/build/index.js:13
+msgid "Enter keys manually"
+msgstr ""
+
+#: admin/app/build/index.js:13
+msgid "POS base URL"
+msgstr ""
+
+#: admin/app/build/index.js:13
+msgid "API secret"
+msgstr ""
+
+#: admin/app/build/index.js:13
+msgid "Status webhook secret"
+msgstr ""
+
+#: admin/app/build/index.js:13
+msgid "Clear the webhook secret"
+msgstr ""
+
+#: admin/app/build/index.js:13
+msgid "Configured"
+msgstr ""
+
+#: admin/app/build/index.js:13
+msgid "Not configured"
+msgstr ""
+
+#: admin/app/build/index.js:13
+msgid "Store"
+msgstr ""
+
+#: admin/app/build/index.js:13
+msgid "Compliance"
+msgstr ""
+
+#: admin/app/build/index.js:13
+msgid "Emails"
+msgstr ""
+
+#: admin/app/build/index.js:13
+msgid "Unsaved changes"
+msgstr ""
+
+#: admin/app/build/index.js:13
+msgid "Settings saved"
+msgstr ""
+
+#: admin/app/build/index.js:13
+msgid "Disconnect the POS?"
+msgstr ""
+
+#: admin/app/build/index.js:13
+msgid "Drop-ship, MAP pricing and POS sync stop until the POS connects again."
+msgstr ""
+
+#: admin/app/build/index.js:13
+msgid "POS disconnected"
+msgstr ""
+
+#: admin/app/build/index.js:13
+msgid "FFL list updated."
+msgstr ""
+
+#: admin/app/build/index.js:13
+msgid "Turned on"
+msgstr ""
+
+#: admin/app/build/index.js:13
+msgid "Turned off"
+msgstr ""
+
+#: block/build/frontend.js:1
+msgid "Upload a document (optional)"
+msgstr ""
+
+#: block/build/frontend.js:1
+msgid "PDF, JPG, or PNG."
+msgstr ""
+
+#: block/build/frontend.js:1
+msgid "(no name)"
+msgstr ""
+
+#. translators: %s: distance in miles, e.g. 4.2
+#: block/build/frontend.js:2
+#, js-format
+msgid "%s mi"
+msgstr ""
+
+#. translators: %s is the selected dealer's name and FFL number.
+#: block/build/frontend.js:3
+#, js-format
+msgid "Still selected: %s."
+msgstr ""
+
+#: block/build/frontend.js:3
+msgid "Enter a 5-digit ZIP, or your dealer's FFL number."
+msgstr ""
+
+#: block/build/frontend.js:3
+msgid "Searching…"
+msgstr ""
+
+#: block/build/frontend.js:3
+msgid "No FFL dealer found with that number. Check it, or search by ZIP."
+msgstr ""
+
+#: block/build/frontend.js:3
+msgid "No FFLs found in that radius."
+msgstr ""
+
+#. translators: %d: number of dealers found.
+#: block/build/frontend.js:4
+#, js-format
+msgid "%d dealer found."
+msgid_plural "%d dealers found."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s is the selected dealer's name and FFL number.
+#: block/build/frontend.js:5
+#, js-format
+msgid "Selected: %s"
+msgstr ""
+
+#: block/build/frontend.js:5
+#: block/build/frontend.js:6
+msgid "In-Store Pickup"
+msgstr ""
+
+#: block/build/frontend.js:5
+msgid "Dealer"
+msgstr ""
+
+#: block/build/frontend.js:5
+msgid "Pick up"
+msgstr ""
+
+#: block/build/frontend.js:5
+msgid "C&R"
+msgstr ""
+
+#: block/build/frontend.js:5
+msgid "That is not a Type 03 (Curio & Relic) license — the fourth group must be 03. Use the dealer search above instead."
+msgstr ""
+
+#. translators: %s is the shopper's C&R license number.
+#: block/build/frontend.js:6
+#, js-format
+msgid "C&R license recorded: %s. Firearms will ship to your address above."
+msgstr ""
+
+#: block/build/frontend.js:6
+msgid "Everything on this order ships to your address."
+msgstr ""
+
+#: block/build/frontend.js:6
+msgid "Everything on this order is picked up at the store."
+msgstr ""
+
+#: block/build/frontend.js:6
+msgid "Firearms ship to your selected FFL dealer. Other items ship separately to your shipping address."
+msgstr ""
+
+#: block/build/frontend.js:6
+msgid "Everything on this order ships to your selected FFL dealer."
+msgstr ""
+
+#: block/build/frontend.js:6
+msgid "Where should the firearm go?"
+msgstr ""
+
+#: block/build/frontend.js:6
+msgid "Change"
+msgstr ""
+
+#: block/build/frontend.js:6
+msgid "Call the dealer to confirm they accept transfers."
+msgstr ""
+
+#: block/build/frontend.js:6
+msgid "ZIP or FFL number"
+msgstr ""
+
+#: block/build/frontend.js:6
+msgid "Within"
+msgstr ""
+
+#: block/build/frontend.js:6
+msgid "Filter by name"
+msgstr ""
+
+#: block/build/frontend.js:6
+msgid "Filter"
+msgstr ""
+
+#: block/build/frontend.js:6
+msgid "Dealers"
+msgstr ""
+
+#: block/build/frontend.js:6
+msgid "Your C&R license number"
+msgstr ""
+
+#: block/build/frontend.js:6
+msgid "By placing this order I certify that: (1) I hold a current, valid ATF Type 03 Collector of Curios and Relics license; (2) every firearm in this order is a curio or relic eligible for transfer to my collector's license; (3) the shipping address on this order is the premises address printed on my license; and (4) I will provide a signed copy of my license on request."
+msgstr ""
+
+#. translators: %s: the store's name
+#: block/build/frontend.js:7
+#, js-format
+msgid "%s verifies every C&R license before shipping. If the license cannot be verified, or an item is not C&R eligible, we will contact you and may cancel the order and refund it in full."
+msgstr ""
+
+#: block/build/frontend.js:7
+msgid "We verify every C&R license before shipping. If the license cannot be verified, or an item is not C&R eligible, we will contact you and may cancel the order and refund it in full."
+msgstr ""
+
+#: block/build/frontend.js:7
+msgid "Firearms on this order ship directly to you at the shipping address above. It must match the premises address on your C&R license."
+msgstr ""
+
+#: block/build/frontend.js:7
+msgid "Ship non-firearm items to my shipping address instead (separate package; shipping may be higher)"
+msgstr ""
+
+#: block/build/frontend.js:7
+msgid "Upload a signed copy of your C&R license (optional — speeds up verification)"
+msgstr ""
+
+#: block/build/index.js:1
+msgid "FFL Dealer Selector"
+msgstr ""
+
+#: block/build/index.js:1
+msgid "At checkout, shoppers will see a ZIP-based search for nearby FFL dealers."
+msgstr ""
+
+#: includes/catalog/blocks/block-editor.js:55
+msgid "Grade"
+msgstr ""
+
+#: includes/catalog/blocks/block-editor.js:57
+msgid "Condition term (e.g. Excellent, Very Good)"
+msgstr ""
+
+#: includes/catalog/blocks/block-editor.js:58
+#: includes/catalog/blocks/block-editor.js:87
+msgid "Leave blank to auto-detect from the current product."
+msgstr ""
+
+#: includes/catalog/blocks/block-editor.js:63
+msgid "Size"
+msgstr ""
+
+#: includes/catalog/blocks/block-editor.js:73
+msgid "Overlay (absolute position)"
+msgstr ""
+
+#: includes/catalog/blocks/block-editor.js:86
+msgid "Active grade (e.g. Excellent, Very Good)"
+msgstr ""
+
+#: includes/catalog/blocks/block-editor.js:92
+msgid "Show finish %"
+msgstr ""
+
+#: includes/seo/editor/build/index.js:1
+#: includes/seo/editor/src/index.js:106
+msgid "Untitled"
+msgstr ""
+
+#: includes/seo/editor/build/index.js:1
+#: includes/seo/editor/src/index.js:107
+msgid "No meta description set."
+msgstr ""
+
+#: includes/seo/editor/build/index.js:1
+#: includes/seo/editor/src/index.js:212
+msgid "(no title)"
+msgstr ""
+
+#: includes/seo/editor/build/index.js:1
+#: includes/seo/editor/src/index.js:213
+msgid "(no meta description)"
+msgstr ""
+
+#. translators: %d: number of failing SEO checks.
+#: includes/seo/editor/build/index.js:2
+#: includes/seo/editor/src/index.js:218
+#, js-format
+msgid "%d improvement"
+msgid_plural "%d improvements"
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/seo/editor/build/index.js:2
+#: includes/seo/editor/src/index.js:221
+msgid "All checks passing"
+msgstr ""
+
+#: includes/seo/editor/build/index.js:2
+#: includes/seo/editor/src/index.js:238
+msgid "Search preview"
+msgstr ""
+
+#: includes/seo/editor/build/index.js:2
+#: includes/seo/editor/src/index.js:243
+msgid "SEO title"
+msgstr ""
+
+#: includes/seo/editor/build/index.js:2
+#: includes/seo/editor/src/index.js:250
+msgid "Meta description"
+msgstr ""
+
+#: includes/seo/editor/build/index.js:2
+#: includes/seo/editor/src/index.js:259
+msgid "Focus keyword"
+msgstr ""
+
+#: includes/seo/editor/build/index.js:2
+#: includes/seo/editor/src/index.js:263
+msgid "primary phrase to rank for"
+msgstr ""
+
+#: includes/seo/editor/build/index.js:2
+#: includes/seo/editor/src/index.js:268
+#: includes/seo/editor/src/index.js:275
+msgid "Hide from search engines"
+msgstr ""
+
+#: includes/seo/editor/build/index.js:2
+#: includes/seo/editor/src/index.js:269
+msgid "Adds a noindex robots tag"
+msgstr ""
+
+#: block/build/block.json
+msgctxt "block title"
+msgid "FFL Dealer Selector"
+msgstr ""
+
+#: block/build/block.json
+msgctxt "block description"
+msgid "Customer searches and selects an FFL dealer for firearm shipments during checkout."
+msgstr ""
+
+#: includes/blocks/order-tracking/block.json
+msgctxt "block title"
+msgid "Order Tracking"
+msgstr ""
+
+#: includes/blocks/order-tracking/block.json
+msgctxt "block description"
+msgid "Guest order lookup + status board (form, stepper, items, shipping & tracking, totals). ShipStation-backed; served by ffl-core."
+msgstr ""
+
+#: includes/catalog/blocks/condition-scale/block.json
+msgctxt "block title"
+msgid "Condition Scale"
+msgstr ""
+
+#: includes/catalog/blocks/condition-scale/block.json
+msgctxt "block description"
+msgid "Full 5-tier condition standard with active grade highlighted and percentage band ranges."
+msgstr ""
+
+#: includes/catalog/blocks/grade-chip/block.json
+msgctxt "block title"
+msgid "Grade Chip"
+msgstr ""
+
+#: includes/catalog/blocks/grade-chip/block.json
+msgctxt "block description"
+msgid "Condition grade pill (e.g., Excellent, Very Good)."
+msgstr ""
+
+#: includes/filter/blocks/product-filter-sidebar/block.json
+msgctxt "block title"
+msgid "Product Filter Sidebar"
+msgstr ""
+
+#: includes/filter/blocks/product-filter-sidebar/block.json
+msgctxt "block description"
+msgid "Brutalist filter sidebar for the WooCommerce shop archive — Category, Brand, Caliber, Action, Era, Condition, Price."
+msgstr ""
+
+#: includes/filter/blocks/product-filter-sidebar/block.json
+#: includes/filter/blocks/product-filter-toolbar/block.json
+msgctxt "block keyword"
+msgid "filter"
+msgstr ""
+
+#: includes/filter/blocks/product-filter-sidebar/block.json
+#: includes/filter/blocks/product-filter-toolbar/block.json
+msgctxt "block keyword"
+msgid "shop"
+msgstr ""
+
+#: includes/filter/blocks/product-filter-sidebar/block.json
+msgctxt "block keyword"
+msgid "woocommerce"
+msgstr ""
+
+#: includes/filter/blocks/product-filter-sidebar/block.json
+msgctxt "block keyword"
+msgid "facet"
+msgstr ""
+
+#: includes/filter/blocks/product-filter-toolbar/block.json
+msgctxt "block title"
+msgid "Product Filter Toolbar"
+msgstr ""
+
+#: includes/filter/blocks/product-filter-toolbar/block.json
+msgctxt "block description"
+msgid "Active-filter chips and sort links shown above the shop product grid."
+msgstr ""
+
+#: includes/filter/blocks/product-filter-toolbar/block.json
+msgctxt "block keyword"
+msgid "sort"
+msgstr ""
+
+#: includes/filter/blocks/product-filter-toolbar/block.json
+msgctxt "block keyword"
+msgid "toolbar"
+msgstr ""
+
+#: includes/seo/blocks/breadcrumb/block.json
+msgctxt "block title"
+msgid "SEO Breadcrumb"
+msgstr ""
+
+#: includes/seo/blocks/breadcrumb/block.json
+msgctxt "block description"
+msgid "Renders an accessible breadcrumb trail with BreadcrumbList JSON-LD structured data for SEO."
+msgstr ""

@@ -1,0 +1,29 @@
+/* "Add-ons" product-data panel (Edit Product screen). */
+#ffl_addons_data .ffl-addons-table {
+	margin: 0 12px 12px;
+	width: calc(100% - 24px);
+}
+
+#ffl_addons_data .ffl-addons-table th {
+	text-align: left;
+}
+
+#ffl_addons_data .ffl-addon-price {
+	width: 120px;
+}
+
+#ffl_addons_data .ffl-addon-remove-col {
+	width: 2em;
+}
+
+#ffl_addons_data .ffl-addon-remove {
+	color: #b32d2e;
+	text-decoration: none;
+	font-size: 18px;
+	line-height: 1;
+	cursor: pointer;
+}
+
+#ffl_addons_data #ffl-addon-add-btn {
+	margin: 0 12px 12px;
+}

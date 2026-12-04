@@ -1,0 +1,57 @@
+/* Price-area chips on the single product page — mono-caps site idiom.
+   display: table shrink-wraps AND forces one chip per line. */
+.ffl-free-shipping-strip,
+.ffl-fulfillment-strip,
+.ffl-ship-restriction-strip,
+.ffl-tax-notice-strip {
+	display: table;
+	font-family: var(--osa-f-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+	font-size: 11px;
+	font-weight: 600;
+	letter-spacing: 0.22em;
+	text-transform: uppercase;
+	padding: 7px 12px;
+	margin: 10px 0 0;
+}
+
+/* Solid ink chip — the headline perk. */
+.ffl-free-shipping-strip {
+	background: var(--osa-ink, #111);
+	color: var(--osa-paper, #f7f5f0);
+}
+
+/* Outlined chip — secondary notice. */
+.ffl-fulfillment-strip,
+.ffl-tax-notice-strip {
+	border: 1px solid var(--osa-ink, #111);
+	color: var(--osa-ink, #111);
+	padding: 6px 11px;
+}
+
+/* Outlined warning chip — where the product cannot ship. */
+.ffl-ship-restriction-strip {
+	border: 1px solid var(--osa-warn, #8a6d00);
+	color: var(--osa-warn, #8a6d00);
+	padding: 6px 11px;
+}
+
+/* Tighter gap when chips stack. */
+.ffl-free-shipping-strip + .ffl-tax-notice-strip,
+.ffl-free-shipping-strip + .ffl-fulfillment-strip,
+.ffl-free-shipping-strip + .ffl-ship-restriction-strip,
+.ffl-fulfillment-strip + .ffl-ship-restriction-strip,
+.ffl-fulfillment-strip + .ffl-tax-notice-strip,
+.ffl-ship-restriction-strip + .ffl-tax-notice-strip {
+	margin-top: 6px;
+}
+
+/* Related guide link (RelatedGuides) — a plain underlined line, not a chip. */
+.ffl-guide-link {
+	display: table;
+	margin: 12px 0 0;
+	font-size: 14px;
+	color: var(--osa-ink, #111);
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+.ffl-guide-link + .ffl-guide-link { margin-top: 4px; }

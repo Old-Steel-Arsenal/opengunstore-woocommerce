@@ -1,0 +1,27 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/block.json",
+  "apiVersion": 3,
+  "name": "ffl-core/checkout-widget",
+  "version": "1.3.2",
+  "title": "FFL Dealer Selector",
+  "category": "woocommerce",
+  "description": "Customer searches and selects an FFL dealer for firearm shipments during checkout.",
+  "parent": ["woocommerce/checkout-fields-block"],
+  "supports": {
+    "html": false,
+    "multiple": false,
+    "reusable": false,
+    "inserter": true
+  },
+  "attributes": {
+    "lock": {
+      "type": "object",
+      "default": { "remove": true, "move": false }
+    }
+  },
+  "textdomain": "opengunstore",
+  "editorScript": "file:./index.js",
+  "viewScript": "file:./frontend.js",
+  "style": "file:./style-index.css",
+  "editorStyle": "file:./index.css"
+}

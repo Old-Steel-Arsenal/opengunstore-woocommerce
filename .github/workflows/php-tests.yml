@@ -1,0 +1,30 @@
+name: PHP tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_call:
+
+jobs:
+  phpunit:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: plugin
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          coverage: none
+      - name: Install dependencies
+        run: composer install --no-interaction --no-progress
+      - name: PHPUnit (tests/unit)
+        run: vendor/bin/phpunit tests/unit
+      - name: Lint plugin PHP
+        run: find opengunstore -name '*.php' -print0 | xargs -0 -n1 -P4 php -l > /dev/null
+      - name: PHPCS (security and i18n sniffs)
+        run: vendor/bin/phpcs -q
+      - name: JS tests (tests/js)
+        run: npm run test:js

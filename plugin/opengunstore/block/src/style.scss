@@ -1,0 +1,400 @@
+/**
+ * Checkout FFL selector. Theme-neutral: font, size and colors come from the
+ * theme; the only knobs are --ogs-accent and --ogs-radius, settable on any
+ * ancestor (or :root).
+ *
+ * Class names are ogs-* because the classic widget's ffl-widget.css is also
+ * enqueued on block checkout and styles the ffl-core-* names globally.
+ */
+$accent: var(--ogs-accent, var(--wp--preset--color--contrast, currentColor));
+$radius: var(--ogs-radius, 8px);
+$surface: var(--wp--preset--color--base, #fff);
+// Mid-grey with alpha reads on light and dark backgrounds alike.
+$line: rgba(128, 128, 128, 0.4);
+$track: rgba(128, 128, 128, 0.14);
+$error: #cc1818;
+$touch: 44px;
+// Fields and the Search button share one height so the row lines up.
+$control: 48px;
+
+@mixin plain-button {
+	appearance: none;
+	background: transparent;
+	border: 0;
+	border-radius: 0;
+	box-shadow: none;
+	color: inherit;
+	font: inherit;
+	letter-spacing: inherit;
+	text-transform: none;
+	text-decoration: none;
+	margin: 0;
+	cursor: pointer;
+}
+
+.ffl-core-block-widget.ogs-checkout {
+	container-type: inline-size;
+	// The root size, like the checkout's own fields (body text is often larger).
+	font-size: 1rem;
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+	margin: 0 0 32px;
+
+	*,
+	*::before,
+	*::after {
+		box-sizing: border-box;
+	}
+
+	p {
+		margin: 0;
+	}
+
+	.ogs-title {
+		margin: 0;
+	}
+
+	.ogs-muted {
+		opacity: 0.7;
+		font-size: 0.875em;
+	}
+
+	// Visually hidden but still in the accessibility tree, so a live region
+	// keeps announcing (display:none would drop it).
+	.ogs-sr-only,
+	.ogs-status:empty {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		margin: -1px;
+		padding: 0;
+		overflow: hidden;
+		clip: rect(0, 0, 0, 0);
+		white-space: nowrap;
+		border: 0;
+	}
+
+	:focus-visible {
+		outline: 2px solid $accent;
+		outline-offset: 2px;
+	}
+
+	// Segmented control: Dealer / Pick up / C&R.
+	.ogs-segments {
+		display: flex;
+		gap: 4px;
+		padding: 4px;
+		background: $track;
+		border-radius: $radius;
+	}
+
+	.ogs-segment {
+		@include plain-button;
+		flex: 1 1 0;
+		min-height: $touch;
+		padding: 8px 12px;
+		border-radius: calc(#{$radius} - 2px);
+		text-align: center;
+		white-space: nowrap;
+
+		&.is-checked {
+			background: $surface;
+			box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+			font-weight: 600;
+		}
+	}
+
+	// Labelled fields.
+	.ogs-field {
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
+		margin: 0;
+
+		> span {
+			font-size: 0.875em;
+		}
+
+		input[type="text"],
+		select {
+			width: 100%;
+			min-height: $control;
+			padding: 8px 12px;
+			border: 1px solid $line;
+			border-radius: $radius;
+			background: $surface;
+			color: inherit;
+			font: inherit;
+		}
+
+		input[type="file"] {
+			min-height: $touch;
+			font: inherit;
+		}
+	}
+
+	.ogs-search {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-end;
+		gap: 8px;
+
+		.ogs-field--query {
+			flex: 1 1 200px;
+		}
+
+		.ogs-field--radius {
+			flex: 0 0 auto;
+		}
+
+		.ogs-cancel {
+			flex: 0 0 auto;
+			margin-left: 8px;
+		}
+	}
+
+	.ogs-button {
+		min-height: $control;
+		padding-top: 0;
+		padding-bottom: 0;
+		line-height: 1.2;
+		border-radius: $radius;
+	}
+
+	@container (max-width: 480px) {
+		.ogs-search {
+			.ogs-field--query {
+				flex: 1 1 100%;
+			}
+
+			.ogs-field--radius,
+			.ogs-button {
+				flex: 1 1 0;
+			}
+		}
+	}
+
+	.ogs-link {
+		@include plain-button;
+		display: inline-flex;
+		align-items: center;
+		min-height: $touch;
+		padding: 0;
+		text-align: left;
+		text-decoration: underline;
+		text-underline-offset: 3px;
+
+		&:disabled {
+			opacity: 0.5;
+			cursor: default;
+		}
+	}
+
+	.ogs-filter {
+		display: flex;
+		align-items: flex-end;
+		gap: 12px;
+
+		.ogs-field {
+			flex: 1 1 auto;
+		}
+	}
+
+	.ogs-status {
+		&.ogs-status--error {
+			color: $error;
+		}
+
+		&.ogs-status--success {
+			font-weight: 600;
+		}
+	}
+
+	// Results: one bordered list of full-width radio rows.
+	.ogs-results {
+		display: flex;
+		flex-direction: column;
+		border: 1px solid $line;
+		border-radius: $radius;
+		max-height: 420px;
+		overflow-y: auto;
+	}
+
+	.ogs-row {
+		@include plain-button;
+		// Never squeezed by the scrolling list.
+		flex: none;
+		display: grid;
+		grid-template-columns: auto 1fr auto;
+		align-items: center;
+		gap: 12px;
+		width: 100%;
+		min-height: $touch;
+		padding: 12px 16px;
+		text-align: left;
+
+		+ .ogs-row {
+			border-top: 1px solid $line;
+		}
+
+		&:hover {
+			background: $track;
+		}
+
+		&:focus-visible {
+			outline-offset: -2px;
+		}
+
+		&.is-checked .ogs-radio {
+			border-color: $accent;
+			box-shadow: inset 0 0 0 4px $surface;
+			background: $accent;
+		}
+	}
+
+	.ogs-radio {
+		width: 20px;
+		height: 20px;
+		border: 2px solid $line;
+		border-radius: 50%;
+		flex: none;
+	}
+
+	.ogs-row__body,
+	.ogs-card__body {
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		min-width: 0;
+		overflow-wrap: anywhere;
+	}
+
+	.ogs-row__distance {
+		white-space: nowrap;
+		font-size: 0.875em;
+		opacity: 0.7;
+	}
+
+	// The chosen dealer / store.
+	.ogs-card {
+		display: flex;
+		align-items: flex-start;
+		justify-content: space-between;
+		gap: 12px;
+		padding: 12px 16px;
+		border: 1px solid $line;
+		border-radius: $radius;
+
+		&.is-chosen {
+			border: 2px solid $accent;
+		}
+
+		.ogs-link {
+			flex: none;
+			margin: -10px 0;
+		}
+	}
+
+	.ogs-cr {
+		display: flex;
+		flex-direction: column;
+		gap: 12px;
+
+		.ffl-core-cr-license {
+			// Monospace so a mistyped group is visible at a glance; the number
+			// is fixed-width and grouped by dashes.
+			font-family: ui-monospace, Consolas, Monaco, monospace;
+			letter-spacing: 0.5px;
+			text-transform: uppercase;
+			max-width: 22em;
+		}
+	}
+
+	.ogs-fine {
+		font-size: 0.875em;
+		line-height: 1.5;
+	}
+
+	.ogs-strong {
+		font-weight: 600;
+	}
+
+	// Mixed cart: one line, and the ship_home choice as a switch.
+	.ogs-mixed {
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+	}
+
+	.ogs-switch {
+		position: relative;
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		min-height: $touch;
+		cursor: pointer;
+
+		input {
+			position: absolute;
+			opacity: 0;
+			width: 40px;
+			height: 24px;
+			margin: 0;
+			cursor: pointer;
+		}
+
+		.ogs-switch__track {
+			position: relative;
+			flex: none;
+			width: 40px;
+			height: 24px;
+			border-radius: 12px;
+			background: $line;
+			transition: background 0.15s;
+
+			&::after {
+				content: "";
+				position: absolute;
+				top: 3px;
+				left: 3px;
+				width: 18px;
+				height: 18px;
+				border-radius: 50%;
+				background: $surface;
+				box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+				transition: transform 0.15s;
+			}
+		}
+
+		input:checked + .ogs-switch__track {
+			background: $accent;
+
+			&::after {
+				transform: translateX(16px);
+			}
+		}
+
+		input:focus-visible + .ogs-switch__track {
+			outline: 2px solid $accent;
+			outline-offset: 2px;
+		}
+	}
+
+	.ogs-upload {
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+
+		&.is-open {
+			padding-top: 12px;
+			border-top: 1px solid $line;
+		}
+	}
+
+	.ogs-upload__list {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+}

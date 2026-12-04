@@ -1,0 +1,181 @@
+/* =============================================================
+   dropship-order.css — order-edit metabox (ffl-ds-order)
+   Loaded ONLY on the WC order-edit screen. Depends on ffl-ds-tokens.
+   Plain wp-admin furniture: the tables are .widefat.striped, the
+   buttons are .button, the pills follow WooCommerce's order-status
+   marks. This file only adds spacing and the few states WP lacks.
+   ============================================================= */
+
+/* The shared shell is a grey card; inside a postbox that is a box in a box. */
+.ffl-ds.ffl-ds--box { background: none; border: 0; border-radius: 0; padding: 0; }
+
+.ffl-ds--box .spinner { float: none; margin: 0 6px 0 0; vertical-align: middle; }
+
+.ffl-ds__fresh { text-align: right; color: var(--ds-muted); font-size: 12px; }
+.ffl-ds__fresh.is-stale { color: var(--ds-amber); }
+.ffl-ds__fresh .button-link { font-size: 12px; }
+.ffl-ds__empty { color: var(--ds-muted); }
+
+/* Secondary text under a value (flags, freight, refs, tracking). */
+.ffl-ds-sub { display: block; font-size: 12px; color: var(--ds-muted); margin-top: 2px; }
+.ffl-ds-sub.is-hard { color: var(--ds-red); }
+.ffl-ds-sub-inline { font-weight: 400; color: var(--ds-muted); }
+
+/* ---- status pill: WooCommerce order-status look ------------- */
+.ffl-ds--box .ffl-ds-state {
+  display: inline-block; vertical-align: middle;
+  font-family: inherit; font-size: 12px; font-weight: 400; line-height: 2;
+  letter-spacing: 0; text-transform: none;
+  border: 0; border-bottom: 1px solid rgba(0, 0, 0, .05); border-radius: 4px;
+  padding: 0 .8em; white-space: nowrap;
+  color: #454545; background: #e5e5e5;
+}
+.ffl-ds--box .ffl-ds-state::before { content: none; }
+.ffl-ds--box .ffl-ds-state--pending { color: #94660c; background: #f8dda7; }
+.ffl-ds--box .ffl-ds-state--ordered { color: #2c4700; background: #c6e1c6; }
+.ffl-ds--box .ffl-ds-state--error   { color: #761919; background: #eba3a3; }
+
+/* =============================================================
+   1. LINES STILL TO ORDER
+   ============================================================= */
+.ffl-ds-line { margin: 0 0 16px; }
+.ffl-ds-line__title { margin: 0 0 8px; font-size: 14px; }
+.ffl-ds-line__title .ffl-ds-state { margin-left: 8px; }
+
+.ffl-ds-grid { table-layout: fixed; }
+.ffl-ds-grid th, .ffl-ds-grid td { vertical-align: top; }
+.ffl-ds-grid .ffl-ds-cb { width: 2.2em; padding-right: 0; }
+.ffl-ds-grid .ffl-ds-cb input[type="checkbox"] { margin: 2px 0 0; }
+.ffl-ds-grid .ffl-ds-num { text-align: right; width: 12%; }
+.ffl-ds-grid thead .ffl-ds-num:last-child { width: 9em; }
+.ffl-ds-row.is-blocked { color: var(--ds-muted); }
+.ffl-ds-row.is-selected td { background: var(--ds-blue-bg); }
+.ffl-ds-grid input.ffl-ds-qty { width: 5em; text-align: right; }
+
+/* =============================================================
+   2. ACTION BAR
+   ============================================================= */
+.ffl-ds__bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 6px;
+  padding: 12px 0; border-top: 1px solid var(--ds-line);
+}
+.ffl-ds__summary { margin-left: 6px; font-variant-numeric: tabular-nums; }
+.ffl-ds .ffl-ds__why { flex-basis: 100%; margin: 0; color: var(--ds-red); }
+.ffl-ds__why:empty { display: none; }
+
+/* =============================================================
+   3. REVIEW PANEL — replaces window.confirm(JSON).
+   ============================================================= */
+.ffl-ds__review {
+  border: 1px solid var(--ds-line-strong); background: var(--ds-card);
+  padding: 12px; margin: 0 0 16px;
+}
+.ffl-ds__review h4 { margin: 0 0 12px; font-size: 14px; }
+.ffl-ds__review h4:focus { outline: none; box-shadow: none; }
+.ffl-ds__review .description { margin: 8px 0 0; }
+.ffl-ds-leg { margin-bottom: 12px; }
+.ffl-ds-leg__to { font-weight: 600; margin-bottom: 4px; }
+.ffl-ds-leg .ffl-ds-num { text-align: right; }
+.ffl-ds__review-total {
+  display: flex; justify-content: space-between;
+  font-weight: 600; font-variant-numeric: tabular-nums;
+  border-top: 1px solid var(--ds-line); padding-top: 8px;
+}
+.ffl-ds__review-foot { display: flex; gap: 6px; margin-top: 12px; }
+
+/* =============================================================
+   4. DISTRIBUTOR ORDERS
+   ============================================================= */
+.ffl-ds__h { margin: 16px 0 8px; font-size: 14px; }
+.ffl-ds-do td { vertical-align: top; }
+.ffl-ds-do__items { margin: 0; padding: 0; list-style: none; }
+.ffl-ds-do__items li { margin: 0; }
+.ffl-ds-do__actions { text-align: right; white-space: nowrap; }
+.ffl-ds-do__actions .ffl-ds-sub { white-space: normal; }
+
+/* Whole console inert while a create-order request is in flight. */
+.ffl-ds[aria-busy="true"] .ffl-ds-line,
+.ffl-ds[aria-busy="true"] .ffl-ds__bar { opacity: .55; pointer-events: none; }
+
+/* =============================================================
+   5. RESPONSIVE — 782px is wp-admin's mobile break: tables stack.
+   ============================================================= */
+@media screen and (max-width: 782px) {
+  .ffl-ds-grid, .ffl-ds-do { table-layout: auto; }
+  .ffl-ds-grid thead, .ffl-ds-do thead { display: none; }
+  .ffl-ds-grid tbody tr, .ffl-ds-do tbody tr { display: block; padding: 8px 0; }
+  .ffl-ds-grid tbody td, .ffl-ds-do tbody td {
+    display: block; width: auto !important; text-align: left !important; padding: 2px 12px;
+  }
+  .ffl-ds-grid tbody td:empty, .ffl-ds-do tbody td:empty { display: none; }
+  .ffl-ds-grid td[data-label]::before, .ffl-ds-do td[data-label]::before {
+    content: attr(data-label) ": "; font-weight: 600; color: var(--ds-muted);
+  }
+  .ffl-ds-grid .ffl-ds-cb input[type="checkbox"] { width: 24px; height: 24px; }
+  .ffl-ds-grid input.ffl-ds-qty { min-height: 40px; font-size: 16px; } /* no iOS zoom */
+  .ffl-ds__summary { flex-basis: 100%; margin: 0; }
+}
+
+@media print {
+  .ffl-ds__bar, .ffl-ds__review, .ffl-ds__fresh { display: none; }
+}
+
+/* =============================================================
+   6. DISTRIBUTOR SHIP RESTRICTIONS (spec §33)
+
+   Sits between the line title and the sourcing table, because it
+   changes which row the operator should be picking. The tag colour
+   carries the contract's central distinction, so it is not decoration:
+
+     is-blocked    red     the distributor will not drop-ship here.
+     is-permit     amber   it ships; the RECEIVER needs a permit.
+                           Never red — the item ships.
+     is-unknown    amber   an undocumented code, dashed.
+                   dashed
+     is-uncertain  grey    a county row we could not confirm:
+                   dashed  neither a hit nor a miss.
+   ============================================================= */
+.ffl-ds-restrict {
+  border-left: 4px solid var(--ds-amber-rule); background: var(--ds-card);
+  box-shadow: 0 1px 1px rgba(0, 0, 0, .04);
+  padding: 8px 12px; margin: 0 0 8px;
+}
+.ffl-ds-restrict.is-blocking { border-left-color: var(--ds-red-rule); }
+
+.ffl-ds-restrict__head { font-weight: 600; margin: 0 0 4px; }
+.ffl-ds-restrict__headline { color: var(--ds-red); margin: 0 0 6px; }
+.ffl-ds-restrict__subhead { font-weight: 600; color: var(--ds-muted); margin: 8px 0 4px; }
+
+/* Columns sized on the LIST and borrowed by each row via subgrid, so every
+   row's sentence starts at the same x. The per-row grid is the fallback. */
+.ffl-ds-restrict__list {
+  list-style: none; margin: 0; padding: 0;
+  display: grid;
+  grid-template-columns: minmax(110px, max-content) minmax(140px, max-content) 1fr;
+}
+.ffl-ds-restrict__row {
+  display: grid;
+  grid-template-columns: minmax(110px, max-content) minmax(140px, max-content) 1fr;
+  gap: 4px 12px; align-items: baseline; margin: 0; padding: 3px 0;
+}
+@supports ( grid-template-columns: subgrid ) {
+  .ffl-ds-restrict__row { grid-column: 1 / -1; grid-template-columns: subgrid; }
+}
+
+.ffl-ds-restrict__tag {
+  justify-self: start; font-size: 12px; white-space: nowrap;
+  border: 1px solid; border-radius: 3px; padding: 0 6px;
+}
+.ffl-ds-restrict__row.is-blocked   .ffl-ds-restrict__tag { color: var(--ds-red);   background: var(--ds-red-bg);   border-color: var(--ds-red-rule); }
+.ffl-ds-restrict__row.is-permit    .ffl-ds-restrict__tag { color: var(--ds-amber); background: var(--ds-amber-bg); border-color: var(--ds-amber-rule); }
+.ffl-ds-restrict__row.is-unknown   .ffl-ds-restrict__tag { color: var(--ds-amber); background: var(--ds-amber-bg); border-color: var(--ds-amber-rule); border-style: dashed; }
+.ffl-ds-restrict__row.is-uncertain .ffl-ds-restrict__tag { color: var(--ds-muted); background: var(--ds-card);     border-color: var(--ds-line-strong); border-style: dashed; }
+
+.ffl-ds-restrict__where { color: var(--ds-muted); font-size: 12px; }
+.ffl-ds-restrict__code { font-family: var(--ds-mono); color: var(--ds-ink-2); margin-left: 6px; }
+.ffl-ds-restrict__note.is-unverified { color: var(--ds-muted); font-style: italic; margin: 4px 0 0; }
+
+@media screen and (max-width: 782px) {
+  .ffl-ds-restrict__list,
+  .ffl-ds-restrict__row { grid-template-columns: 1fr; gap: 2px; }
+}

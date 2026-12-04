@@ -1,0 +1,97 @@
+/**
+ * Condition Scale — baseline styles (5-tier standard).
+ *
+ * Shipped by ffl-core so the block is self-contained regardless of theme.
+ * The active theme (e.g. osa-arsenal-theme) may enqueue additional CSS that
+ * overrides these defaults via its own osa-base.css stylesheet.
+ *
+ * CSS custom-property fallbacks ensure legibility when the theme's design
+ * tokens are not present.
+ *
+ * @package FflCore\Catalog
+ */
+
+.osa-condition-scale {
+	font-family: var(--osa-f-mono, 'JetBrains Mono', 'Courier New', monospace);
+	border: 1px solid var(--osa-ink, #1a1a1a);
+	background: var(--osa-paper, #faf9f7);
+}
+
+.osa-condition-scale__title {
+	font-size: 10px;
+	letter-spacing: 0.2em;
+	text-transform: uppercase;
+	color: var(--osa-steel-1, #666660);
+	padding: 8px 12px;
+	border-bottom: 1px solid var(--osa-paper-edge, #d8d4cc);
+}
+
+.osa-condition-scale__grid {
+	display: grid;
+	grid-template-columns: repeat(5, 1fr);
+}
+
+.osa-condition-scale__cell {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 4px;
+	padding: 12px 6px;
+	border-right: 1px solid var(--osa-paper-edge, #d8d4cc);
+	text-align: center;
+	min-height: 70px;
+}
+
+.osa-condition-scale__cell:last-child {
+	border-right: 0;
+}
+
+.osa-condition-scale__cell-pct {
+	font-size: 17px;
+	font-weight: 800;
+	letter-spacing: -0.01em;
+	color: var(--osa-ink, #1a1a1a);
+	line-height: 1;
+}
+
+.osa-condition-scale__cell-code {
+	font-size: 9px;
+	font-weight: 600;
+	letter-spacing: 0.18em;
+	color: var(--osa-steel-1, #666660);
+	text-transform: uppercase;
+}
+
+.osa-condition-scale__cell-label {
+	font-size: 9px;
+	font-weight: 700;
+	letter-spacing: 0.18em;
+	text-transform: uppercase;
+	color: var(--osa-paper, #faf9f7);
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.osa-condition-scale__cell--active {
+	background: var(--osa-ink, #1a1a1a);
+	color: var(--osa-paper, #faf9f7);
+	border-right-color: var(--osa-ink, #1a1a1a);
+}
+
+.osa-condition-scale__cell--active .osa-condition-scale__cell-pct {
+	color: var(--osa-paper, #faf9f7);
+	font-size: 22px;
+}
+
+.osa-condition-scale__legend {
+	display: flex;
+	justify-content: space-between;
+	padding: 8px 12px;
+	font-size: 9px;
+	color: var(--osa-steel-1, #666660);
+	letter-spacing: 0.18em;
+	text-transform: uppercase;
+	border-top: 1px solid var(--osa-paper-edge, #d8d4cc);
+}

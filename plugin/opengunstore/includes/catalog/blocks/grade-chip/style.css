@@ -1,0 +1,79 @@
+/**
+ * Grade Chip — baseline styles.
+ *
+ * Shipped by ffl-core so the block is self-contained regardless of theme.
+ * The active theme (e.g. osa-arsenal-theme) may enqueue additional CSS that
+ * overrides these defaults via its own osa-base.css stylesheet.
+ *
+ * Note: the md-size label span uses class osa-grade-chip__label (the old
+ * __code class name was retired when 5-tier full-word names replaced
+ * the ≤4-char NRA short codes).
+ *
+ * CSS custom-property fallbacks ensure legibility when the theme's design
+ * tokens are not present.
+ *
+ * @package FflCore\Catalog
+ */
+
+.osa-grade-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	font-family: var(--osa-f-mono, 'JetBrains Mono', 'Courier New', monospace);
+	font-weight: 700;
+	letter-spacing: 0.06em;
+	border: 1px solid var(--osa-ink, #1a1a1a);
+	background: var(--osa-paper, #faf9f7);
+	color: var(--osa-ink, #1a1a1a);
+	line-height: 1;
+	white-space: nowrap;
+}
+
+.osa-grade-chip__pct {
+	font-weight: 800;
+}
+
+.osa-grade-chip__sep {
+	opacity: 0.5;
+	font-weight: 400;
+}
+
+/* __label: full-word condition name in the md chip ("Excellent").
+   __name:  lg stacked sub-label (same styling). */
+.osa-grade-chip__label,
+.osa-grade-chip__name {
+	font-weight: 600;
+	letter-spacing: 0.14em;
+	text-transform: uppercase;
+	color: var(--osa-steel-1, #666660);
+}
+
+.osa-grade-chip--sm {
+	font-size: 11px;
+	padding: 4px 8px;
+}
+
+.osa-grade-chip--md {
+	font-size: 12px;
+	padding: 5px 10px;
+}
+
+.osa-grade-chip--lg {
+	flex-direction: column;
+	align-items: center;
+	gap: 2px;
+	font-size: 18px;
+	padding: 10px 16px 8px;
+}
+
+.osa-grade-chip--lg .osa-grade-chip__name {
+	font-size: 9px;
+	color: var(--osa-steel-1, #666660);
+}
+
+.osa-grade-chip--overlay {
+	position: absolute;
+	top: 10px;
+	right: 10px;
+	z-index: 2;
+}

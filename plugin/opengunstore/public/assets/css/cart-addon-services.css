@@ -1,0 +1,44 @@
+/* "Add-on Services" list under the cart table. */
+.ffl-core-cart-addons {
+	margin: 1.5em 0;
+}
+
+.ffl-core-cart-addons ul {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+
+.ffl-core-cart-addons li {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 1em;
+	padding: 0.9em 0;
+	border-top: 1px solid rgba(128, 128, 128, 0.3);
+}
+
+.ffl-core-cart-addon-price {
+	white-space: nowrap;
+}
+
+.ffl-core-cart-addon-desc {
+	font-size: 0.9em;
+	opacity: 0.8;
+}
+
+.ffl-core-cart-addon-desc p {
+	margin: 0.25em 0 0;
+}
+
+.ffl-core-cart-addons .button {
+	flex: 0 0 auto;
+}
+
+@media (max-width: 480px) {
+	.ffl-core-cart-addons li {
+		flex-direction: column;
+		align-items: stretch;
+		text-align: left;
+	}
+}

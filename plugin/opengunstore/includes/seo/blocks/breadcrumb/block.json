@@ -1,0 +1,14 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/block.json",
+  "apiVersion": 3,
+  "name": "osa/seo-breadcrumb",
+  "title": "SEO Breadcrumb",
+  "category": "theme",
+  "icon": "admin-links",
+  "description": "Renders an accessible breadcrumb trail with BreadcrumbList JSON-LD structured data for SEO.",
+  "textdomain": "opengunstore",
+  "supports": {
+    "html": false
+  },
+  "render": "file:./render.php"
+}

@@ -1,0 +1,64 @@
+/* MAP module: Email/Call-for-price box that replaces the add-to-cart form. */
+.osa-map-box {
+	flex: 1 1 100%;
+	max-width: 460px;
+}
+
+/* The theme's buy row is a nowrap flex of price + add to cart. The box needs
+   the full width, so let that row wrap it under the price. */
+.wp-block-group:has(> .osa-map-box) {
+	flex-wrap: wrap;
+}
+
+.osa-map-box__lede {
+	margin: 0 0 12px;
+	font-size: 14px;
+	line-height: 1.45;
+}
+
+/* Fields and labels follow the We Buy Guns form (sell-form.css): mono, 1px ink border, square corners. */
+.osa-map-inquiry p {
+	margin: 0 0 14px;
+}
+
+.osa-map-inquiry label {
+	display: block;
+	margin-bottom: 6px;
+	font-family: var(--osa-f-mono, 'IBM Plex Mono', ui-monospace, 'Menlo', monospace);
+	font-size: 10px;
+	font-weight: 400;
+	letter-spacing: 0.22em;
+	text-transform: uppercase;
+	color: var(--osa-steel-1, #5A5A5A);
+}
+
+.osa-map-inquiry input[type="text"],
+.osa-map-inquiry input[type="email"] {
+	box-sizing: border-box;
+	width: 100%;
+	max-width: 100%;
+	padding: 9px 11px;
+	border: 1px solid var(--osa-ink, #0A0A0A);
+	border-radius: 0;
+	background: var(--osa-paper, #FFFFFF);
+	color: var(--osa-ink, #0A0A0A);
+	font-family: var(--osa-f-mono, 'IBM Plex Mono', ui-monospace, 'Menlo', monospace);
+	font-size: 14px;
+}
+
+.osa-map-inquiry input:focus {
+	outline: 2px solid var(--osa-ink, #0A0A0A);
+	outline-offset: 0;
+}
+
+.osa-map-inquiry__msg:empty {
+	display: none;
+}
+
+.osa-map-inquiry__msg.is-success {
+	color: #166534;
+}
+
+.osa-map-inquiry__msg.is-error {
+	color: #b91c1c;
+}

@@ -1,0 +1,22 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/block.json",
+  "apiVersion": 3,
+  "name": "osa/grade-chip",
+  "title": "Grade Chip",
+  "category": "osa",
+  "icon": "awards",
+  "description": "Condition grade pill (e.g., Excellent, Very Good).",
+  "textdomain": "opengunstore",
+  "usesContext": [ "postId" ],
+  "supports": {
+    "html": false,
+    "anchor": false
+  },
+  "attributes": {
+    "grade":   { "type": "string", "default": "" },
+    "size":    { "type": "string", "default": "sm", "enum": [ "sm", "md", "lg" ] },
+    "overlay": { "type": "boolean", "default": false }
+  },
+  "style": "file:./style.css",
+  "render": "file:./render.php"
+}

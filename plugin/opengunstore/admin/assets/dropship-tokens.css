@@ -1,0 +1,135 @@
+/* =============================================================
+   dropship-tokens.css — SHARED design tokens + atoms (ffl-ds-tokens)
+   Loaded by BOTH the order-edit metabox AND the Dropship Listings page
+   (design-spec-p5b §2.2). Palette/type/geometry vars + the cross-page
+   atoms: chip / sku / money / state pill / skeleton / empty.
+   The full .ffl-ds{} carries the metabox shell geometry; .ffl-ds--page
+   (in the listings CSS) zeroes it for the standalone page.
+   ============================================================= */
+/* WP's `.button { display:inline-block }` overrides the [hidden] attribute, so
+   a hidden button (e.g. Re-check when nothing is selected) stays on screen.
+   Honour the attribute inside the component. */
+.ffl-ds [hidden] { display: none !important; }
+
+.ffl-ds {
+  /* ---- palette --------------------------------------------- */
+  --ds-shell:        #f9f9f9;  /* ffl-core card shell, keeps the two metaboxes siblings */
+  --ds-card:         #fff;
+  --ds-line:         #dcdcde;  /* WP hairline */
+  --ds-line-strong:  #c3c4c7;  /* WP table border */
+  --ds-zebra:        #f6f7f7;
+
+  --ds-ink:          #1d2327;  /* 15.8:1 */
+  --ds-ink-2:        #50575e;  /* 7.4:1  */
+  --ds-muted:        #646970;  /* 5.5:1  — lowest grey allowed for text */
+  --ds-faint:        #8c8f94;  /* 3.3:1  — DECORATIVE ONLY (rules, dividers) */
+
+  --ds-blue:         #2271b1;  /* 5.2:1 link/info text */
+  --ds-blue-strong:  #3858e9;  /* WP admin theme colour, primary button */
+  --ds-blue-bg:      #f0f6fc;
+  --ds-green:        #008a20;  /* 4.5:1 success text */
+  --ds-green-rule:   #4ab866;
+  --ds-green-bg:     #eff9f1;
+  --ds-amber:        #996800;  /* 4.8:1 warning text */
+  --ds-amber-rule:   #f0b849;
+  --ds-amber-bg:     #fef8ee;
+  --ds-red:          #d63638;  /* 4.7:1 error text */
+  --ds-red-rule:     #cc1818;
+  --ds-red-bg:       #fcf0f0;
+
+  /* ---- type ------------------------------------------------- */
+  --ds-mono: Consolas, Monaco, "Andale Mono", "Courier New", monospace;
+
+  /* ---- geometry --------------------------------------------- */
+  --ds-r:    4px;   /* card radius, matches ffl-core */
+  --ds-r-sm: 2px;   /* chip / button radius, matches WP buttons */
+  --ds-s1: 4px; --ds-s2: 6px; --ds-s3: 8px;
+  --ds-s4: 12px; --ds-s5: 15px; --ds-s6: 20px;
+
+  background: var(--ds-shell);
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-r);
+  padding: var(--ds-s5);
+  color: var(--ds-ink);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.ffl-ds *, .ffl-ds *::before, .ffl-ds *::after { box-sizing: border-box; }
+.ffl-ds p { margin: 0 0 var(--ds-s3); }
+.ffl-ds p:last-child { margin-bottom: 0; }
+/* ---- state pill ------------------------------------------- */
+.ffl-ds-state {
+  display: inline-flex; align-items: center; gap: 5px;
+  font: 600 11px/1.6 var(--ds-mono);
+  letter-spacing: .06em; text-transform: uppercase;
+  border: 1px solid currentColor; border-radius: var(--ds-r-sm);
+  padding: 1px 7px; white-space: nowrap;
+}
+.ffl-ds-state::before {
+  content: ""; width: 7px; height: 7px; border-radius: 50%;
+  background: currentColor; flex: none;
+}
+.ffl-ds-state--none    { color: var(--ds-red);   background: var(--ds-red-bg); }
+.ffl-ds-state--pending { color: var(--ds-amber); background: var(--ds-amber-bg); }
+.ffl-ds-state--partial { color: var(--ds-amber); background: var(--ds-amber-bg); }
+.ffl-ds-state--ordered { color: var(--ds-green); background: var(--ds-green-bg); }
+.ffl-ds-state--error   { color: var(--ds-red);   background: var(--ds-red-bg); }
+/* square marker distinguishes error from "none" without relying on hue */
+.ffl-ds-state--error::before { border-radius: 0; }
+
+/* Fifth visual state — UNKNOWN (design-spec §12.2). Dashed border + "?" glyph
+   instead of a filled dot, so it reads as "uncertain" and survives a greyscale
+   screenshot (AC-82/AC-98) without leaning on hue. Amber, distinct from the
+   solid-border amber "pending". */
+.ffl-ds-state--unknown {
+  color: var(--ds-amber); background: var(--ds-amber-bg);
+  border-style: dashed;
+}
+.ffl-ds-state--unknown::before {
+  content: "?"; width: auto; height: auto; border-radius: 0;
+  background: none; font: 700 11px/1 var(--ds-mono); color: currentColor;
+}
+.ffl-ds-sku { font: 12px/1.5 var(--ds-mono); color: var(--ds-ink-2); word-break: break-all; }
+.ffl-ds-money { font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* ---- flag chips: restricted state / store-only / MAP ------- */
+.ffl-ds-chips { display: flex; flex-wrap: wrap; gap: var(--ds-s1); margin-top: var(--ds-s1); }
+.ffl-ds-chip {
+  font: 600 10px/1.7 var(--ds-mono); letter-spacing: .07em; text-transform: uppercase;
+  border: 1px solid; border-radius: var(--ds-r-sm); padding: 0 5px; white-space: nowrap;
+  cursor: help;
+}
+.ffl-ds-chip--ffl        { color: var(--ds-blue);  background: var(--ds-blue-bg);  border-color: #9ec2e6; }
+.ffl-ds-chip--store      { color: var(--ds-blue);  background: var(--ds-blue-bg);  border-color: #9ec2e6; }
+.ffl-ds-chip--storeonly  { color: var(--ds-amber); background: var(--ds-amber-bg); border-color: var(--ds-amber-rule); }
+.ffl-ds-chip--restricted { color: var(--ds-red);   background: var(--ds-red-bg);   border-color: var(--ds-red-rule); }
+.ffl-ds-chip--nodrop     { color: var(--ds-red);   background: var(--ds-red-bg);   border-color: var(--ds-red-rule); }
+.ffl-ds-chip--map        { color: var(--ds-ink-2); background: var(--ds-zebra);    border-color: var(--ds-line-strong); }
+.ffl-ds-chip--info       { color: var(--ds-muted); background: #fff;               border-color: var(--ds-line-strong); }
+.ffl-ds-chip--neutral    { color: var(--ds-ink-2); background: var(--ds-zebra);    border-color: var(--ds-line-strong); }
+.ffl-ds-chip--diff       { color: var(--ds-ink-2); background: #fff;               border-color: var(--ds-line-strong); }
+.ffl-ds-chip--lowest     { color: var(--ds-green); background: var(--ds-green-bg);  border-color: var(--ds-green-rule); }
+/* UNKNOWN chip (§12.2): dashed amber, matches the unknown pill's language */
+.ffl-ds-chip--unknown    { color: var(--ds-amber); background: var(--ds-amber-bg); border-color: var(--ds-amber-rule); border-style: dashed; }
+.ffl-ds-empty {
+  background: var(--ds-card); border: 1px dashed var(--ds-line-strong); border-radius: var(--ds-r);
+  padding: var(--ds-s6); text-align: center; color: var(--ds-muted); font-size: 12px;
+}
+.ffl-ds-empty b { display: block; color: var(--ds-ink); font-size: 13px; margin-bottom: var(--ds-s1); }
+/* =============================================================
+   7. LOADING — skeleton, not an overlay. Layout must not jump.
+   ============================================================= */
+.ffl-ds-skel {
+  background: linear-gradient(90deg, #f0f0f1 25%, #f6f7f7 50%, #f0f0f1 75%);
+  background-size: 400% 100%;
+  animation: ffl-ds-shimmer 1.4s ease-in-out infinite;
+  border-radius: var(--ds-r-sm); height: 12px; display: block;
+}
+.ffl-ds-skel--wide { width: 100%; }
+.ffl-ds-skel--60 { width: 60%; }
+.ffl-ds-skel--40 { width: 40%; }
+.ffl-ds-skel--logo { width: 36px; height: 24px; }
+@keyframes ffl-ds-shimmer { 0% { background-position: 100% 0; } 100% { background-position: 0 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .ffl-ds-skel { animation: none; background: #f0f0f1; }
+}

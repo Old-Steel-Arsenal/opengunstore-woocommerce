@@ -1,0 +1,218 @@
+<?php
+/**
+ * Growth — POS events (dual reporting during the FluentCRM -> POS move)
+ *
+ * The marketing CRM is moving into the POS. Until FluentCRM is switched off the
+ * site "reports twice": every FluentCRM write the site already does stays exactly
+ * as it was, and the same fact is also handed to ffl-core's website -> POS event
+ * queue (\FflCore\Pos\Events). This module is only the hand-off: a guarded emit
+ * and two pure payload builders. It changes nothing a visitor can see and sends
+ * nothing itself (emit() only enqueues; the HTTP happens in an Action Scheduler job).
+ *
+ * ffl-core absent, too old (no Events class) or not connected to a POS = the call
+ * returns false and the request carries on. The class is probed with class_exists
+ * and the type strings are literals, so no ffl-core file is loaded and no ffl-core
+ * constant is required.
+ *
+ * Callers: capture.php (contact.subscribed, alert.requested back_in_stock),
+ * modelalerts' branch of the same AJAX handler (alert.requested model), and the
+ * Fluent Forms listener at the end of this file (contact.subscribed for every
+ * sign-up a Fluent Forms -> FluentCRM feed puts on the list).
+ *
+ * Function prefix: osa_pos_*.
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Queue one event for the POS. Never throws, never blocks the caller's request.
+ *
+ * @param string              $type 'contact.subscribed' | 'alert.requested'.
+ * @param array<string,mixed> $data Payload from the builders below; empty = nothing to say.
+ * @return bool True only when ffl-core queued it.
+ */
+function osa_pos_emit( $type, array $data ) {
+	if ( ! $data || ! class_exists( '\FflCore\Pos\Events' ) || ! \FflCore\Plugin::runs( 'crm_buyers' ) ) {
+		return false;
+	}
+	try {
+		return (bool) \FflCore\Pos\Events::emit( (string) $type, $data );
+	} catch ( \Throwable $e ) {
+		return false;
+	}
+}
+
+/** Trim + cut to $max characters (multibyte-safe where mbstring exists). */
+function osa_pos_clip( $value, $max ) {
+	$value = trim( (string) $value );
+	if ( function_exists( 'mb_substr' ) ) {
+		return mb_substr( $value, 0, $max );
+	}
+	return substr( $value, 0, $max );
+}
+
+/** http(s) URLs only (no javascript:, data:, relative); '' otherwise. Cut to 500. */
+function osa_pos_clean_url( $url ) {
+	$url = trim( (string) $url );
+	return preg_match( '#^https?://#i', $url ) ? osa_pos_clip( $url, 500 ) : '';
+}
+
+/** The unique [a-z0-9-]{1,$max} strings among $values, in order; anything else dropped. */
+function osa_pos_slugs( $values, $max ) {
+	$out = array();
+	foreach ( (array) $values as $slug ) {
+		$slug = (string) $slug;
+		if ( preg_match( '/^[a-z0-9-]{1,' . (int) $max . '}$/', $slug ) && ! in_array( $slug, $out, true ) ) {
+			$out[] = $slug;
+		}
+	}
+	return $out;
+}
+
+/** Drop '' / null / 0 / empty-array entries; keeps the insertion order. */
+function osa_pos_compact( array $data ) {
+	return array_filter(
+		$data,
+		function ( $v ) {
+			return ! ( '' === $v || null === $v || 0 === $v || array() === $v );
+		}
+	);
+}
+
+/**
+ * Payload of `contact.subscribed`.
+ *
+ * @param array $in email, source, tags (slugs), interests (slugs), first_name, last_name,
+ *                  page_url, ip.
+ * @return array<string,mixed> empty when there is no email.
+ */
+function osa_pos_subscribed_payload( array $in ) {
+	$email = strtolower( trim( isset( $in['email'] ) ? (string) $in['email'] : '' ) );
+	if ( '' === $email ) {
+		return array();
+	}
+	return osa_pos_compact(
+		array(
+			'email'      => $email,
+			'first_name' => osa_pos_clip( isset( $in['first_name'] ) ? $in['first_name'] : '', 140 ),
+			'last_name'  => osa_pos_clip( isset( $in['last_name'] ) ? $in['last_name'] : '', 140 ),
+			'source'     => osa_pos_clip( isset( $in['source'] ) ? $in['source'] : '', 140 ),
+			'page_url'   => osa_pos_clean_url( isset( $in['page_url'] ) ? $in['page_url'] : '' ),
+			'ip'         => osa_pos_clip( isset( $in['ip'] ) ? $in['ip'] : '', 45 ),
+			'tags'       => osa_pos_slugs( isset( $in['tags'] ) ? $in['tags'] : array(), 60 ),
+			// The POS tags these interest-<slug>; 50 keeps that inside its 60-character slug.
+			'interests'  => osa_pos_slugs( isset( $in['interests'] ) ? $in['interests'] : array(), 50 ),
+		)
+	);
+}
+
+/**
+ * Payload of `alert.requested`.
+ *
+ * @param array $in email, kind ('back_in_stock'|'model'), sku, product_id, product_name,
+ *                  url, model_key, model_label.
+ * @return array<string,mixed> empty when there is no email or the kind is unknown.
+ */
+function osa_pos_alert_payload( array $in ) {
+	$email = strtolower( trim( isset( $in['email'] ) ? (string) $in['email'] : '' ) );
+	$kind  = isset( $in['kind'] ) ? (string) $in['kind'] : '';
+	if ( '' === $email || ! in_array( $kind, array( 'back_in_stock', 'model' ), true ) ) {
+		return array();
+	}
+	return osa_pos_compact(
+		array(
+			'email'        => $email,
+			'kind'         => $kind,
+			'sku'          => osa_pos_clip( isset( $in['sku'] ) ? $in['sku'] : '', 140 ),
+			'product_id'   => isset( $in['product_id'] ) ? max( 0, (int) $in['product_id'] ) : 0,
+			'product_name' => osa_pos_clip( isset( $in['product_name'] ) ? $in['product_name'] : '', 140 ),
+			'url'          => osa_pos_clean_url( isset( $in['url'] ) ? $in['url'] : '' ),
+			'model_key'    => osa_pos_clip( isset( $in['model_key'] ) ? $in['model_key'] : '', 140 ),
+			'model_label'  => osa_pos_clip( isset( $in['model_label'] ) ? $in['model_label'] : '', 140 ),
+		)
+	);
+}
+
+/**
+ * The visitor's IP, resolved the way modelalerts.php resolves it for its rate
+ * limit (WooCommerce reads the proxy headers before REMOTE_ADDR).
+ */
+function osa_pos_client_ip() {
+	if ( class_exists( 'WC_Geolocation' ) ) {
+		return (string) WC_Geolocation::get_ip_address();
+	}
+	return isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
+}
+
+/*
+ * Fluent Forms sign-ups (a store's Insider form). A Fluent Forms feed writes straight
+ * into FluentCRM, past capture.php, so without this listener those people reach
+ * the POS only when the FluentCRM import is re-run. FluentCRM fires these two
+ * actions once its feed has created or updated the contact; reporting from here
+ * means the POS hears exactly what FluentCRM accepted (status, tags, lists).
+ *
+ * lazy: hangs off FluentCRM's own actions, so it goes when FluentCRM goes; by then
+ * the form needs a new destination anyway (its feed points at FluentCRM tag and
+ * list ids). A double opt-in feed's later confirmation is not seen here (none of
+ * the live feeds uses double opt-in).
+ */
+
+/**
+ * Report one Fluent Forms sign-up. Never throws into the form submission.
+ *
+ * @param object $subscriber FluentCRM Subscriber, after the feed wrote it.
+ * @param object $entry      Fluent Forms submission (ip, source_url).
+ * @param object $form       Fluent Forms form (title).
+ */
+function osa_pos_fluentform_signup( $subscriber, $entry = null, $form = null ) {
+	try {
+		if ( ! is_object( $subscriber ) || 'subscribed' !== (string) $subscriber->status ) {
+			return; // pending (double opt-in) or still suppressed: nothing was subscribed
+		}
+		$tags = array();
+		foreach ( array( 'tags', 'lists' ) as $relation ) { // the POS keeps a list as a tag of the same slug, like the import
+			foreach ( $subscriber->$relation()->get() as $row ) {
+				$slug = (string) $row->slug;
+				if ( 0 !== strpos( $slug, 'sent-' ) && 0 !== strpos( $slug, 'opened-' ) ) { // campaign tracking, not tags (the importer skips them too)
+					$tags[] = $slug;
+				}
+			}
+		}
+		$custom = (array) $subscriber->custom_fields();
+		osa_pos_emit( 'contact.subscribed', osa_pos_subscribed_payload( array(
+			'email'      => $subscriber->email,
+			'first_name' => $subscriber->first_name,
+			'last_name'  => $subscriber->last_name,
+			'source'     => 'Fluent Forms: ' . ( is_object( $form ) ? (string) $form->title : '' ),
+			'page_url'   => is_object( $entry ) ? (string) $entry->source_url : '',
+			'ip'         => is_object( $entry ) ? (string) $entry->ip : '',
+			'tags'       => $tags,
+			'interests'  => osa_pos_interest_slugs( isset( $custom['interests'] ) ? $custom['interests'] : array() ),
+		) ) );
+	} catch ( \Throwable $e ) {
+		error_log( 'osa-growth: Fluent Forms sign-up not reported to the POS: ' . get_class( $e ) );
+	}
+}
+
+/**
+ * A FluentCRM `interests` value (checkbox list, or one string) as slugs, split and
+ * slugged exactly as the POS importer does (so "Vintage & collectible" is
+ * vintage-collectible on both paths).
+ */
+function osa_pos_interest_slugs( $value ) {
+	$values = is_array( $value ) ? $value : preg_split( '/[,;|\n]+/', (string) $value );
+	$out    = array();
+	foreach ( $values as $v ) {
+		$slug = trim( preg_replace( '/[^a-z0-9]+/', '-', strtolower( (string) $v ) ), '-' );
+		if ( '' !== $slug ) {
+			$out[] = $slug;
+		}
+	}
+	return $out;
+}
+
+/** The hooks. Plugin::boot() calls this while the module runs. */
+function osa_pos_register() {
+	add_action( 'fluent_crm/contact_added_by_fluentform', 'osa_pos_fluentform_signup', 20, 4 );
+	add_action( 'fluent_crm/contact_updated_by_fluentform', 'osa_pos_fluentform_signup', 20, 4 );
+}

@@ -1,0 +1,21 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/block.json",
+  "apiVersion": 3,
+  "name": "osa/condition-scale",
+  "title": "Condition Scale",
+  "category": "osa",
+  "icon": "chart-bar",
+  "description": "Full 5-tier condition standard with active grade highlighted and percentage band ranges.",
+  "textdomain": "opengunstore",
+  "usesContext": [ "postId" ],
+  "supports": {
+    "html": false,
+    "spacing": { "margin": true, "padding": false }
+  },
+  "attributes": {
+    "active": { "type": "string", "default": "" },
+    "showFinishPct": { "type": "boolean", "default": true }
+  },
+  "style": "file:./style.css",
+  "render": "file:./render.php"
+}

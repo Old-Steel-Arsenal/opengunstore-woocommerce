@@ -1,0 +1,18 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "fcpf/product-filter-sidebar",
+	"title": "Product Filter Sidebar",
+	"description": "Brutalist filter sidebar for the WooCommerce shop archive — Category, Brand, Caliber, Action, Era, Condition, Price.",
+	"category": "theme",
+	"icon": "filter",
+	"keywords": [ "filter", "shop", "woocommerce", "facet" ],
+	"textdomain": "opengunstore",
+	"supports": {
+		"html": false,
+		"align": false,
+		"spacing": { "margin": true, "padding": true }
+	},
+	"render": "file:./render.php",
+	"viewScript": "file:./view.js"
+}

@@ -1,0 +1,127 @@
+/* osa/order-tracking block styles (served by ffl-core; loads only where the
+   block renders). Values resolve from the active theme's --osa-* custom
+   properties when present, falling back to the theme.json presets and then
+   to hard built-in defaults, so the board renders correctly on any theme. */
+.trk-order{
+  --osa-ink: var(--wp--preset--color--ink, #0A0A0A);
+  --osa-ink-2: var(--wp--preset--color--ink-2, #1A1A1A);
+  --osa-ink-3: var(--wp--preset--color--ink-3, #2A2A2A);
+  --osa-steel-1: var(--wp--preset--color--steel-1, #5A5A5A);
+  --osa-steel-2: var(--wp--preset--color--steel-2, #8A8A8A);
+  --osa-paper-edge: var(--wp--preset--color--paper-edge, #D9D9D9);
+  --osa-paper-tint: var(--wp--preset--color--paper-tint, #EFEFEF);
+  --osa-paper: var(--wp--preset--color--paper, #FFFFFF);
+  --osa-f-display: var(--wp--preset--font-family--display, 'Archivo Black', 'Helvetica Neue', sans-serif);
+  --osa-f-sans: var(--wp--preset--font-family--sans, 'Archivo', 'Helvetica Neue', sans-serif);
+  --osa-f-mono: var(--wp--preset--font-family--mono, 'IBM Plex Mono', ui-monospace, 'Menlo', monospace);
+}
+
+/* Baseline for the Track button on themes without .osa-btn. */
+.trk-btn{ display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 12px 20px; border: 1.5px solid var(--osa-ink); background: var(--osa-ink); color: var(--osa-paper); font-family: var(--osa-f-mono); font-size: 11px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; text-decoration: none; cursor: pointer; }
+.trk-btn:hover{ background: var(--osa-paper); color: var(--osa-ink); }
+
+/* ============================================================
+   Track an Order (/order-tracking/) — [osa_order_tracking]
+   Design source: Claude Design → editable/Track an Order.dc.html
+   ============================================================ */
+.trk-order{ max-width: 1080px; margin: 0 auto; padding: 34px 24px 76px; }
+
+/* masthead — title + lookup form aligned on one rule */
+.trk-masthead{ display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 26px 56px; align-items: end; padding-bottom: 24px; border-bottom: 1px solid var(--osa-ink); }
+.trk-masthead__eyebrow{ font-family: var(--osa-f-mono); font-size: 10px; letter-spacing: 0.22em; text-transform: uppercase; color: var(--osa-steel-1); margin: 0; }
+.trk-masthead__eyebrow a{ color: inherit; text-decoration: none; }
+.trk-masthead__eyebrow a:hover{ color: var(--osa-ink); }
+.trk-masthead__title{ font-family: var(--osa-f-display); font-weight: 900; font-size: 40px; letter-spacing: -0.01em; line-height: 0.92; text-transform: uppercase; margin: 11px 0 0; }
+.trk-masthead__sub{ margin: 13px 0 0; font-family: var(--osa-f-mono); font-size: 10px; letter-spacing: 0.16em; line-height: 1.7; text-transform: uppercase; color: var(--osa-steel-1); max-width: 50ch; }
+.trk-masthead__form{ display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin: 0; }
+.trk-field{ display: flex; flex-direction: column; gap: 7px; }
+.trk-field__label{ font-family: var(--osa-f-mono); font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--osa-steel-1); }
+.trk-input{ width: 196px; max-width: 100%; border: 1px solid var(--osa-ink); border-radius: 0; background: var(--osa-paper); font-family: var(--osa-f-mono); font-size: 12px; padding: 11px 12px; outline: none; color: var(--osa-ink); }
+.trk-input:focus{ box-shadow: inset 0 0 0 1px var(--osa-ink); }
+.trk-input::placeholder{ color: var(--osa-steel-2); }
+.trk-error{ display: flex; align-items: center; gap: 10px; border: 1px solid var(--osa-ink); background: var(--osa-paper-tint); padding: 12px 14px; margin-top: 14px; font-family: var(--osa-f-mono); font-size: 11px; letter-spacing: 0.03em; line-height: 1.4; color: var(--osa-ink); }
+.trk-error__mark{ width: 10px; height: 10px; background: var(--osa-ink); flex-shrink: 0; }
+
+/* dark order header */
+.trk-orderhead{ display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 22px 32px; background: var(--osa-ink); color: var(--osa-paper); border: 1px solid var(--osa-ink); padding: 24px 26px; margin-top: 28px; }
+.trk-orderhead__eyebrow{ font-family: var(--osa-f-mono); font-size: 10px; letter-spacing: 0.22em; text-transform: uppercase; color: var(--osa-steel-2); margin: 0 0 9px; }
+.trk-orderhead__num{ font-family: var(--osa-f-display); font-weight: 900; font-size: 36px; letter-spacing: 0.01em; line-height: 0.95; text-transform: uppercase; margin: 0; color: var(--osa-paper); }
+.trk-orderhead__meta{ font-family: var(--osa-f-mono); font-size: 11px; letter-spacing: 0.06em; color: var(--osa-paper-edge); margin: 13px 0 0; }
+.trk-orderhead__right{ display: flex; flex-direction: column; align-items: flex-end; gap: 12px; }
+.trk-badge{ display: inline-flex; align-items: center; gap: 9px; border: 1.5px solid var(--osa-paper); color: var(--osa-paper); font-family: var(--osa-f-mono); font-size: 11px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; padding: 8px 14px; white-space: nowrap; }
+.trk-badge__dot{ width: 8px; height: 8px; background: var(--osa-paper); }
+.trk-badge--done{ background: var(--osa-paper); color: var(--osa-ink); }
+.trk-badge--done .trk-badge__dot{ background: var(--osa-ink); }
+.trk-orderhead__est{ font-family: var(--osa-f-mono); font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--osa-paper-edge); }
+
+/* panels */
+.trk-panel{ border: 1px solid var(--osa-ink); background: var(--osa-paper); }
+.trk-panel__head{ padding: 13px 18px; border-bottom: 1px solid var(--osa-ink); }
+.trk-panel__title{ font-family: var(--osa-f-mono); font-size: 11px; font-weight: 600; letter-spacing: 0.22em; text-transform: uppercase; margin: 0; }
+.trk-panel__body{ padding: 20px 18px; }
+
+/* stepper */
+.trk-stepper{ margin-top: 20px; }
+.trk-steps{ position: relative; padding: 6px 6px 0; }
+.trk-steps__rail{ position: absolute; top: 14px; left: 10%; right: 10%; height: 2px; background: var(--osa-paper-edge); }
+.trk-steps__rail-fill{ position: absolute; left: 0; top: 0; height: 100%; background: var(--osa-ink); }
+.trk-steps__row{ display: grid; grid-template-columns: repeat(5,1fr); position: relative; z-index: 1; }
+.trk-step{ display: flex; flex-direction: column; align-items: center; text-align: center; gap: 12px; padding: 0 4px; }
+.trk-step__node{ width: 16px; height: 16px; background: var(--osa-paper); border: 1.5px solid var(--osa-steel-2); box-sizing: border-box; }
+.trk-step.is-done .trk-step__node{ background: var(--osa-ink); border-color: var(--osa-ink); }
+.trk-step.is-current .trk-step__node{ background: var(--osa-ink); border-color: var(--osa-ink); box-shadow: 0 0 0 3px var(--osa-paper), 0 0 0 5px var(--osa-ink); }
+.trk-step__label{ font-family: var(--osa-f-mono); font-size: 11px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--osa-steel-2); }
+.trk-step.is-done .trk-step__label,
+.trk-step.is-current .trk-step__label{ color: var(--osa-ink); }
+.trk-step__date{ font-family: var(--osa-f-mono); font-size: 10px; letter-spacing: 0.08em; color: var(--osa-steel-1); }
+
+/* two column */
+.trk-cols{ display: grid; grid-template-columns: 1fr 358px; gap: 20px; align-items: start; margin-top: 20px; }
+.trk-stack{ display: flex; flex-direction: column; gap: 20px; }
+
+/* line items */
+.trk-item{ display: grid; grid-template-columns: 96px 1fr auto; gap: 16px; align-items: center; padding: 15px 0; border-bottom: 1px solid var(--osa-paper-edge); }
+.trk-item:first-child{ padding-top: 0; }
+.trk-item:last-child{ padding-bottom: 0; border-bottom: 0; }
+.trk-item__media{ width: 96px; height: 60px; background: var(--osa-paper-tint); border: 1px solid var(--osa-paper-edge); overflow: hidden; }
+.trk-item__media img{ display: block; width: 100%; height: 100%; object-fit: contain; }
+.trk-item__name{ display: block; font-family: var(--osa-f-sans); font-weight: 800; font-size: 13px; line-height: 1.25; }
+.trk-item__meta{ display: block; font-family: var(--osa-f-mono); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--osa-steel-1); margin-top: 5px; }
+.trk-item__qty{ display: block; font-family: var(--osa-f-mono); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--osa-steel-1); margin-top: 4px; }
+.trk-item__price{ font-family: var(--osa-f-mono); font-weight: 600; font-size: 13px; white-space: nowrap; }
+
+/* shipment key-values */
+.trk-kv{ display: flex; flex-direction: column; gap: 4px; padding: 12px 0; border-bottom: 1px solid var(--osa-paper-edge); }
+.trk-kv:first-child{ padding-top: 0; }
+.trk-kv:last-child{ padding-bottom: 0; border-bottom: 0; }
+.trk-kv__k{ font-family: var(--osa-f-mono); font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--osa-steel-1); }
+.trk-kv__v{ font-family: var(--osa-f-sans); font-size: 14px; font-weight: 600; line-height: 1.35; }
+.trk-kv__v--mono{ font-family: var(--osa-f-mono); font-weight: 600; letter-spacing: 0.04em; }
+.trk-track-link{ display: inline-block; margin-top: 6px; font-family: var(--osa-f-mono); font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--osa-ink); text-decoration: none; border-bottom: 1px solid var(--osa-ink); padding-bottom: 2px; align-self: flex-start; }
+.trk-track-link:hover{ color: var(--osa-steel-1); border-color: var(--osa-steel-1); }
+.trk-pending{ font-family: var(--osa-f-mono); font-size: 11px; line-height: 1.5; letter-spacing: 0.03em; color: var(--osa-steel-1); }
+
+/* summary */
+.trk-sum__row{ display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 8px 0; }
+.trk-sum__k{ font-family: var(--osa-f-mono); font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--osa-steel-1); }
+.trk-sum__v{ font-family: var(--osa-f-mono); font-size: 13px; font-weight: 600; }
+.trk-sum__row--total{ border-top: 1px solid var(--osa-ink); margin-top: 8px; padding-top: 14px; }
+.trk-sum__row--total .trk-sum__k{ color: var(--osa-ink); letter-spacing: 0.14em; }
+.trk-sum__row--total .trk-sum__v{ font-size: 16px; }
+
+@media (max-width: 900px){
+  .trk-cols{ grid-template-columns: 1fr; }
+  .trk-orderhead__num{ font-size: 28px; }
+  .trk-masthead{ grid-template-columns: 1fr; align-items: start; gap: 22px; }
+  .trk-masthead__title{ font-size: 34px; }
+}
+@media (max-width: 640px){
+  .trk-steps__row{ grid-template-columns: 1fr; gap: 0; }
+  .trk-steps__rail{ display: none; }
+  .trk-step{ flex-direction: row; justify-content: flex-start; text-align: left; gap: 14px; padding: 11px 0; border-bottom: 1px solid var(--osa-paper-edge); }
+  .trk-step:last-child{ border-bottom: 0; }
+  .trk-step__label{ flex: 1; }
+  .trk-input{ width: 100%; }
+  .trk-field{ flex: 1 1 100%; }
+  .trk-masthead__form .osa-btn{ width: 100%; }
+}

@@ -1,0 +1,12 @@
+{
+  "name": "ffl-core-seo-editor",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "build": "wp-scripts build --webpack-src-dir=src",
+    "start": "wp-scripts start --webpack-src-dir=src"
+  },
+  "devDependencies": {
+    "@wordpress/scripts": "^30.0.0"
+  }
+}

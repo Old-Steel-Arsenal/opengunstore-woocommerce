@@ -1,0 +1,16 @@
+{
+  "name": "osa-ffl-checkout-dev",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "start": "wp-env start",
+    "stop": "wp-env stop",
+    "destroy": "wp-env destroy",
+    "wp": "wp-env run cli wp",
+    "logs": "wp-env logs",
+    "test:js": "node --test tests/js/*.test.mjs"
+  },
+  "devDependencies": {
+    "@wordpress/env": "^12.2.0"
+  }
+}
