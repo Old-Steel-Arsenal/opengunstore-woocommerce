@@ -29,6 +29,8 @@ if ( ! function_exists( 'rest_get_url_prefix' ) ) {
 	function rest_get_url_prefix(): string { return 'wp-json'; }
 }
 
+require_once __DIR__ . '/../../WcStubs.php';
+require_once __DIR__ . '/../../../opengunstore/includes/class-product-meta.php';
 require_once __DIR__ . '/../../../opengunstore/includes/class-serials.php';
 require_once __DIR__ . '/../../../opengunstore/includes/pos/class-connection-route.php';
 require_once __DIR__ . '/../../../opengunstore/includes/pos/class-serials-route.php';
@@ -43,6 +45,7 @@ final class SerialsRouteTest extends TestCase {
 	private const ORDER = 701;
 	private const RIFLE = 21; // qty 2
 	private const SCOPE = 22; // qty 1
+	private const AMMO  = 23; // not a firearm
 
 	private \WC_Order $order;
 
@@ -51,9 +54,11 @@ final class SerialsRouteTest extends TestCase {
 		$GLOBALS['__ffl_test_orders']    = array();
 		$this->order        = new \WC_Order();
 		$this->order->id    = self::ORDER;
+		$gun                = new FflCoreCrFakeProduct( array( \FflCore\ProductMeta::KEY_FIREARM => 'yes' ) );
 		$this->order->items = array(
-			self::RIFLE => new \WC_Order_Item_Product( null, 'Surplus Rifle', 2, 600.0 ),
-			self::SCOPE => new \WC_Order_Item_Product( null, 'Pistol', 1, 400.0 ),
+			self::RIFLE => new \WC_Order_Item_Product( $gun, 'Surplus Rifle', 2, 600.0 ),
+			self::SCOPE => new \WC_Order_Item_Product( $gun, 'Pistol', 1, 400.0 ),
+			self::AMMO  => new \WC_Order_Item_Product( new FflCoreCrFakeProduct( array(), 9, 'Ammo' ), 'Ammo', 1, 30.0 ),
 		);
 		$GLOBALS['__ffl_test_orders'][ self::ORDER ] = $this->order;
 	}
@@ -133,6 +138,35 @@ final class SerialsRouteTest extends TestCase {
 		$this->assertSame( array(), $this->order->notes );
 	}
 
+	public function test_a_unit_without_a_serial_key_is_refused_not_cleared(): void {
+		$GLOBALS['__ffl_test_item_meta'][ self::SCOPE ][ Serials::META_KEY ] = array( 'P9' );
+		$r = $this->put( array( array( 'item_id' => self::SCOPE, 'index' => 0 ) ) );
+		$this->assertInstanceOf( WP_Error::class, $r );
+		$this->assertSame( array( 'P9' ), $this->stored( self::SCOPE ) );
+	}
+
+	public function test_a_line_that_is_not_a_firearm_is_refused(): void {
+		$r = $this->put( array( array( 'item_id' => self::AMMO, 'index' => 0, 'serial' => 'X' ) ) );
+		$this->assertInstanceOf( WP_Error::class, $r );
+		$this->assertNull( $this->stored( self::AMMO ) );
+	}
+
+	public function test_an_older_string_value_keeps_its_serial(): void {
+		foreach ( array( 'A1', '["A1"]' ) as $legacy ) {
+			$GLOBALS['__ffl_test_item_meta'][ self::RIFLE ][ Serials::META_KEY ] = $legacy;
+			$this->put( array( array( 'item_id' => self::RIFLE, 'index' => 1, 'serial' => 'B2' ) ) );
+			$this->assertSame( array( 'A1', 'B2' ), $this->stored( self::RIFLE ), $legacy );
+		}
+	}
+
+	public function test_an_unchanged_unit_writes_nothing(): void {
+		$GLOBALS['__ffl_test_item_meta'][ self::SCOPE ][ Serials::META_KEY ] = 'P9';
+		$this->put( array( array( 'item_id' => self::SCOPE, 'index' => 0, 'serial' => 'P9' ) ) );
+		$this->assertSame( 'P9', $this->stored( self::SCOPE ) );
+		$this->put( array( array( 'item_id' => self::RIFLE, 'index' => 0, 'serial' => '' ) ) );
+		$this->assertNull( $this->stored( self::RIFLE ) );
+	}
+
 	public function test_missing_units_and_unknown_orders(): void {
 		$this->assertSame( 400, $this->put( array() )->get_error_data()['status'] );
 		$this->assertSame( 404, $this->put( array( array( 'item_id' => self::SCOPE, 'index' => 0, 'serial' => 'P9' ) ), null, 12345 )->get_error_data()['status'] );
@@ -145,11 +179,16 @@ final class SerialsRouteTest extends TestCase {
 		$this->assertTrue( SerialsRoute::is_ours( false ) );
 		$_SERVER['REQUEST_URI'] = '/wp-json/ffl-core/v1/orders/701';
 		$this->assertFalse( SerialsRoute::is_ours( false ) );
+		$_SERVER['REQUEST_URI'] = '/wp-admin/admin-ajax.php?x=/wp-json/ffl-core/v1/orders/701/serials';
+		$this->assertFalse( SerialsRoute::is_ours( false ), 'only the path or rest_route itself' );
 		unset( $_SERVER['REQUEST_URI'] );
 	}
 
 	public function test_slots_keep_inner_blanks_and_drop_trailing_ones(): void {
 		$this->assertSame( array( '', 'B' ), Serials::slots( array( null, ' B ', '', str_repeat( 'x', 51 ) ) ) );
 		$this->assertSame( array( '', '', 'C' ), Serials::with_slot( '', 2, 'C' ) );
+		$this->assertSame( array( 'POS', 'Woo' ), Serials::merge_edits( array( 'POS', '' ), array( '', '' ), array( '', 'Woo' ) ),
+			'a unit the screen did not change keeps what was stored since' );
+		$this->assertSame( array(), Serials::merge_edits( array( 'A' ), array( 'A' ), array( '' ) ), 'a cleared unit clears' );
 	}
 }

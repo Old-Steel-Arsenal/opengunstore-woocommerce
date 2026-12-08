@@ -27,6 +27,7 @@ declare( strict_types=1 );
 
 namespace FflCore\Pos;
 
+use FflCore\ProductMeta;
 use FflCore\Serials;
 
 defined( 'ABSPATH' ) || exit;
@@ -62,9 +63,17 @@ final class SerialsRoute {
 		if ( $is_rest_api_request ) {
 			return true;
 		}
-		$uri     = isset( $_SERVER['REQUEST_URI'] ) ? (string) wp_unslash( $_SERVER['REQUEST_URI'] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- only matched, never stored or printed.
-		$pattern = '#(' . preg_quote( rest_get_url_prefix(), '#' ) . '/|rest_route=/)' . preg_quote( self::NAMESPACE, '#' ) . '/orders/\d+/serials#';
-		return 1 === preg_match( $pattern, rawurldecode( $uri ) );
+		$uri   = isset( $_SERVER['REQUEST_URI'] ) ? (string) wp_unslash( $_SERVER['REQUEST_URI'] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- only matched, never stored or printed.
+		$route = '/' . self::NAMESPACE . '/orders/\d+/serials/?';
+		// The path itself, or WordPress's own rest_route argument: never a match
+		// somewhere else in the query string.
+		$path = (string) wp_parse_url( $uri, PHP_URL_PATH );
+		if ( 1 === preg_match( '#/' . preg_quote( rest_get_url_prefix(), '#' ) . $route . '$#', rawurldecode( $path ) ) ) {
+			return true;
+		}
+		parse_str( (string) wp_parse_url( $uri, PHP_URL_QUERY ), $query );
+		return isset( $query['rest_route'] ) && is_string( $query['rest_route'] )
+			&& 1 === preg_match( '#^' . $route . '$#', $query['rest_route'] );
 	}
 
 	/** @return \WP_REST_Response|\WP_Error */
@@ -79,24 +88,26 @@ final class SerialsRoute {
 			return $units;
 		}
 
-		$by     = isset( $body['by'] ) && is_string( $body['by'] ) ? trim( sanitize_text_field( $body['by'] ) ) : '';
-		$items  = $order->get_items();
-		$stored = array();
-		$lines  = array();
+		$by      = isset( $body['by'] ) && is_string( $body['by'] ) ? substr( trim( sanitize_text_field( $body['by'] ) ), 0, 100 ) : '';
+		$items   = $order->get_items();
+		$stored  = array();
+		$changed = array();
+		$lines   = array();
 		foreach ( $units as $unit ) {
 			$id = $unit['item_id'];
 			if ( ! array_key_exists( $id, $stored ) ) {
-				$stored[ $id ] = wc_get_order_item_meta( $id, Serials::META_KEY, true );
+				$stored[ $id ] = Serials::stored_slots( wc_get_order_item_meta( $id, Serials::META_KEY, true ) );
 			}
-			$before = is_array( $stored[ $id ] ) ? (string) ( $stored[ $id ][ $unit['index'] ] ?? '' ) : '';
-			if ( trim( $before ) === $unit['serial'] ) {
+			$before = $stored[ $id ][ $unit['index'] ] ?? '';
+			if ( trim( is_scalar( $before ) ? (string) $before : '' ) === $unit['serial'] ) {
 				continue;
 			}
-			$stored[ $id ] = Serials::with_slot( $stored[ $id ], $unit['index'], $unit['serial'] );
-			$lines[]       = self::note_line( $items[ $id ], $unit );
+			$stored[ $id ]  = Serials::with_slot( $stored[ $id ], $unit['index'], $unit['serial'] );
+			$changed[ $id ] = true;
+			$lines[]        = self::note_line( $items[ $id ], $unit );
 		}
-		foreach ( $stored as $id => $slots ) {
-			wc_update_order_item_meta( $id, Serials::META_KEY, is_array( $slots ) ? $slots : array() );
+		foreach ( array_keys( $changed ) as $id ) {
+			wc_update_order_item_meta( $id, Serials::META_KEY, $stored[ $id ] );
 		}
 		if ( $lines ) {
 			$order->add_order_note(
@@ -110,7 +121,7 @@ final class SerialsRoute {
 
 		$out = array();
 		foreach ( array_keys( $stored ) as $id ) {
-			$out[ $id ] = Serials::slots( (array) wc_get_order_item_meta( $id, Serials::META_KEY, true ) );
+			$out[ $id ] = Serials::slots( Serials::stored_slots( wc_get_order_item_meta( $id, Serials::META_KEY, true ) ) );
 		}
 		return new \WP_REST_Response( array( 'serials' => $out ) );
 	}
@@ -134,12 +145,17 @@ final class SerialsRoute {
 			if ( ! $item instanceof \WC_Order_Item_Product ) {
 				return new \WP_Error( 'rest_invalid_param', __( 'That line is not on this order.', 'opengunstore' ), array( 'status' => 400 ) );
 			}
+			$product = $item->get_product();
+			if ( ! $product instanceof \WC_Product || ! ProductMeta::is_gun( $product ) ) {
+				return new \WP_Error( 'rest_invalid_param', __( 'That line is not a firearm.', 'opengunstore' ), array( 'status' => 400 ) );
+			}
 			$index = isset( $unit['index'] ) && is_numeric( $unit['index'] ) ? (int) $unit['index'] : -1;
-			$held  = (array) wc_get_order_item_meta( $item_id, Serials::META_KEY, true );
+			$held  = Serials::stored_slots( wc_get_order_item_meta( $item_id, Serials::META_KEY, true ) );
 			if ( $index < 0 || $index >= max( (int) $item->get_quantity(), count( $held ) ) ) {
 				return new \WP_Error( 'rest_invalid_param', __( 'That unit is not on this line.', 'opengunstore' ), array( 'status' => 400 ) );
 			}
-			$raw    = $unit['serial'] ?? '';
+			// Required: '' clears the unit, so a missing key must not read as one.
+			$raw    = array_key_exists( 'serial', $unit ) ? $unit['serial'] : null;
 			$serial = ( is_string( $raw ) || is_numeric( $raw ) ) ? trim( sanitize_text_field( (string) $raw ) ) : null;
 			if ( null === $serial || strlen( $serial ) > 50 ) {
 				return new \WP_Error( 'rest_invalid_param', __( 'A serial number is at most 50 characters.', 'opengunstore' ), array( 'status' => 400 ) );
