@@ -283,7 +283,8 @@ final class AjaxHandler {
 
 	/**
 	 * Save firearm serial numbers per order item. Payload:
-	 *   action=ffl_core_save_serials, _nonce, order_id, serials={item_id: ["SN1","SN2"], ...}
+	 *   action=ffl_core_save_serials, _nonce, order_id, serials={item_id: ["SN1","SN2"], ...},
+	 *   before={item_id: [what the screen loaded]} (optional: only changed units are written)
 	 */
 	public function handle_save_serials(): void {
 		if ( ! current_user_can( 'edit_shop_orders' ) && ! current_user_can( 'manage_woocommerce' ) ) {
@@ -303,6 +304,11 @@ final class AjaxHandler {
 		if ( ! is_array( $decoded ) ) {
 			wp_send_json_error( array( 'message' => __( 'Bad payload', 'opengunstore' ) ), 422 );
 		}
+		// What the screen showed when it loaded, per item (optional; older pages
+		// send none and replace the whole line as before).
+		$before_raw = isset( $_POST['before'] ) ? wp_unslash( (string) $_POST['before'] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- JSON; each value goes through Serials::slots().
+		$before     = json_decode( $before_raw, true );
+		$before     = is_array( $before ) ? $before : array();
 		$valid_item_ids = array();
 		foreach ( $order->get_items() as $item_id => $item ) {
 			$valid_item_ids[ (int) $item_id ] = true;
@@ -316,17 +322,15 @@ final class AjaxHandler {
 			if ( ! is_array( $serials ) ) {
 				continue;
 			}
-			// Preserve per-unit slot positions: index N is unit #N's serial, so a
-			// blank slot must stay blank rather than be compacted away — otherwise
-			// serials shift onto the wrong unit on reload. Only trailing empties are
-			// dropped; the display/normalize path filters the internal blanks out.
-			$clean = array();
-			foreach ( $serials as $sn ) {
-				$sn      = ( is_string( $sn ) || is_numeric( $sn ) ) ? trim( sanitize_text_field( (string) $sn ) ) : '';
-				$clean[] = strlen( $sn ) <= 50 ? $sn : '';
-			}
-			while ( ! empty( $clean ) && '' === end( $clean ) ) {
-				array_pop( $clean );
+			$clean = \FflCore\Serials::slots( $serials );
+			// A unit this screen did not change keeps what is stored now: the POS
+			// may have named its gun since the page was loaded.
+			if ( isset( $before[ $item_id ] ) && is_array( $before[ $item_id ] ) ) {
+				$clean = \FflCore\Serials::merge_edits(
+					\FflCore\Serials::stored_slots( wc_get_order_item_meta( $item_id, \FflCore\Serials::META_KEY, true ) ),
+					\FflCore\Serials::slots( $before[ $item_id ] ),
+					$clean
+				);
 			}
 			wc_update_order_item_meta( $item_id, \FflCore\Serials::META_KEY, $clean );
 			$saved++;

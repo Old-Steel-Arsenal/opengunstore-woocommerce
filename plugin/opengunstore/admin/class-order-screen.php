@@ -178,6 +178,9 @@ final class OrderScreen {
 		fd.append('_nonce', '{$nonce}');
 		fd.append('order_id', getOrderId());
 		fd.append('serials', JSON.stringify({ [block.dataset.itemId]: vals }));
+		// Only the units this screen changed are written; the rest keep what is
+		// stored now (the POS may have named a gun since the page loaded).
+		fd.append('before', JSON.stringify({ [block.dataset.itemId]: before }));
 		// keepalive: a blur caused by clicking "Update" on the order still finishes.
 		fetch('{$ajax_url}', { method:'POST', credentials:'same-origin', body: fd, keepalive: true })
 			.then(function(r){ return r.json(); })

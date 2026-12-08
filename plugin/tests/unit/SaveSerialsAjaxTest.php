@@ -170,6 +170,14 @@ final class SaveSerialsAjaxTest extends TestCase {
 		$this->assertSame( array( 'SN1', '', 'SN3' ), $this->saved() );
 	}
 
+	public function test_a_unit_this_screen_did_not_change_keeps_a_later_pos_pick(): void {
+		// The page loaded with both units blank; the POS has since named unit #2.
+		$GLOBALS['__ffl_test_item_meta'][ self::ITEM ][ Serials::META_KEY ] = array( '', 'POS-2' );
+		$this->post( array( self::ITEM => array( 'WOO-1', '' ) ), array( 'before' => json_encode( array( self::ITEM => array( '', '' ) ) ) ) );
+		$this->assertTrue( $this->call()->success );
+		$this->assertSame( array( 'WOO-1', 'POS-2' ), $this->saved() );
+	}
+
 	public function test_clearing_every_field_stores_an_empty_list(): void {
 		$this->post( array( self::ITEM => array( '', '  ' ) ) );
 		$this->call();
