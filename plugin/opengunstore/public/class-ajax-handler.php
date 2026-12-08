@@ -316,18 +316,7 @@ final class AjaxHandler {
 			if ( ! is_array( $serials ) ) {
 				continue;
 			}
-			// Preserve per-unit slot positions: index N is unit #N's serial, so a
-			// blank slot must stay blank rather than be compacted away — otherwise
-			// serials shift onto the wrong unit on reload. Only trailing empties are
-			// dropped; the display/normalize path filters the internal blanks out.
-			$clean = array();
-			foreach ( $serials as $sn ) {
-				$sn      = ( is_string( $sn ) || is_numeric( $sn ) ) ? trim( sanitize_text_field( (string) $sn ) ) : '';
-				$clean[] = strlen( $sn ) <= 50 ? $sn : '';
-			}
-			while ( ! empty( $clean ) && '' === end( $clean ) ) {
-				array_pop( $clean );
-			}
+			$clean = \FflCore\Serials::slots( $serials );
 			wc_update_order_item_meta( $item_id, \FflCore\Serials::META_KEY, $clean );
 			$saved++;
 		}

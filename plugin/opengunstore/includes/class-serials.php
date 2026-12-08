@@ -1,7 +1,7 @@
 <?php
 /**
  * Firearm serial-number helpers shared by the order screen, AJAX save, pre-fill,
- * and customer-facing display. Pure (no WP/WC calls) so it is unit-testable.
+ * and customer-facing display. Pure (no WC calls) so it is unit-testable.
  *
  * @package FflCore
  */
@@ -72,6 +72,42 @@ final class Serials {
 			}
 		}
 		return $out;
+	}
+
+	/**
+	 * Per-unit slots as stored: index N is unit #N's serial. Blank slots stay in
+	 * place (dropping one would shift serials onto the wrong unit); only trailing
+	 * blanks go. A value that is not a string, or is over 50 chars, is blank.
+	 *
+	 * @param array<int|string,mixed> $slots
+	 * @return string[]
+	 */
+	public static function slots( array $slots ): array {
+		$clean = array();
+		foreach ( array_values( $slots ) as $sn ) {
+			$sn      = ( is_string( $sn ) || is_numeric( $sn ) ) ? trim( sanitize_text_field( (string) $sn ) ) : '';
+			$clean[] = strlen( $sn ) <= 50 ? $sn : '';
+		}
+		while ( ! empty( $clean ) && '' === end( $clean ) ) {
+			array_pop( $clean );
+		}
+		return $clean;
+	}
+
+	/**
+	 * $stored with unit #$index set to $serial ('' clears it), padded with
+	 * blanks up to the index.
+	 *
+	 * @param mixed $stored the item's current meta value
+	 * @return string[]
+	 */
+	public static function with_slot( $stored, int $index, string $serial ): array {
+		$slots = is_array( $stored ) ? array_values( $stored ) : array();
+		for ( $i = count( $slots ); $i < $index; $i++ ) {
+			$slots[ $i ] = '';
+		}
+		$slots[ $index ] = $serial;
+		return self::slots( $slots );
 	}
 
 	/** Human display: ", "-joined non-empty serials ('' when none). */

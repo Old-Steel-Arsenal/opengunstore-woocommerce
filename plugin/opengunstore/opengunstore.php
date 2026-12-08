@@ -3,7 +3,7 @@
  * Plugin Name: OpenGunstore
  * Plugin URI: https://github.com/Old-Steel-Arsenal/opengunstore-woocommerce
  * Description: FFL dealer search at checkout, split shipping for mixed carts, signed FFL copies and per-firearm serial numbers for WooCommerce.
- * Version: 1.3.2
+ * Version: 1.4.0
  * Requires at least: 6.0
  * Requires PHP: 8.1
  * Author: Anji
@@ -35,7 +35,7 @@ if ( defined( 'FFL_CORE_FILE' ) ) {
 	return;
 }
 
-define( 'FFL_CORE_VERSION', '1.3.2' );
+define( 'FFL_CORE_VERSION', '1.4.0' );
 define( 'FFL_CORE_FILE', __FILE__ );
 define( 'FFL_CORE_DIR', plugin_dir_path( __FILE__ ) );
 define( 'FFL_CORE_URL', plugin_dir_url( __FILE__ ) );

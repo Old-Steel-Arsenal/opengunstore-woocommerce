@@ -4,7 +4,7 @@ Tags: woocommerce, ffl, firearms, checkout
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 1.3.2
+Stable tag: 1.4.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -22,6 +22,9 @@ OpenGunstore adds what a firearms dealer needs to a WooCommerce store: shoppers 
 Both are U.S. government public data.
 
 == Changelog ==
+
+= 1.4.0 =
+* Web orders: a serial picked on the POS is written to the order, with a private order note. The customer gets no email.
 
 = 1.3.2 =
 * Security: the newsletter, back-in-stock and model-alert forms take a one-time token and a per-visitor limit, so they cannot be used to send mail to addresses that never asked. Clear the page cache after updating.
