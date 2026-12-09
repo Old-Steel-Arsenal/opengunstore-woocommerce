@@ -179,6 +179,8 @@ final class Plugin {
 		array( '', 'includes/pos/class-signature.php', '' ),
 		array( '', 'includes/pos/class-connection.php', '' ),
 		array( '', 'includes/pos/class-events.php', 'Plugin::boot_pos_events' ),
+		// Unsubscribe links in email already sent go to the POS once FluentCRM is gone.
+		array( '', 'includes/pos/class-legacy-unsubscribe.php', 'Pos\LegacyUnsubscribe::register' ),
 		// The POS's one-click connect hands the shop its connection here.
 		array( '', 'includes/pos/class-connection-route.php', 'Pos\ConnectionRoute' ),
 		// The POS writes the serial it picked for a web order's unit back here.
