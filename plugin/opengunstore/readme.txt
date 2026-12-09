@@ -4,7 +4,7 @@ Tags: woocommerce, ffl, firearms, checkout
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 1.4.0
+Stable tag: 1.5.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -22,6 +22,10 @@ OpenGunstore adds what a firearms dealer needs to a WooCommerce store: shoppers 
 Both are U.S. government public data.
 
 == Changelog ==
+
+= 1.5.0 =
+* POS: a contact who unsubscribes, bounces or is marked as a complaint in FluentCRM is reported to the POS.
+* POS: once FluentCRM is deactivated, the unsubscribe links in email it already sent go to the POS's unsubscribe page.
 
 = 1.4.0 =
 * Web orders: a serial picked on the POS is written to the order, with a private order note. The customer gets no email.
