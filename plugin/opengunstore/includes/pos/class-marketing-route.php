@@ -34,6 +34,20 @@
  *       failed          minting failed (logged); a later call may succeed
  *   400 invalid_email
  *
+ * GET ffl-core/v1/signup-coupon?code=ABCD2345
+ *
+ *   Whether a signup coupon can still be used, for the POS to ask before it
+ *   sends a reminder. Read only: nothing is minted or changed.
+ *
+ *   200 { "code": "ABCD2345", "state": "live" }
+ *       code   as asked, upper case
+ *       state  live      unused and not expired
+ *              redeemed  used at least once (wins over expired)
+ *              expired   unused and past its expiry
+ *              missing   no such code, deleted or in the trash, or not a signup
+ *                        coupon: any other code of the shop answers missing too
+ *   400 invalid_code (no code, or an empty one)
+ *
  * GET ffl-core/v1/digest-cards?ids=123,124&coupon=CODE
  *
  *   200 { "shop_url": "https://shop.example.com/shop/", "cards": [ … ], "coupon": null }
@@ -86,6 +100,15 @@ final class MarketingRoute {
 		);
 		register_rest_route(
 			self::NAMESPACE,
+			'/signup-coupon',
+			array(
+				'methods'             => 'GET',
+				'callback'            => array( $this, 'signup_coupon_state' ),
+				'permission_callback' => array( ConnectionRoute::class, 'allowed' ),
+			)
+		);
+		register_rest_route(
+			self::NAMESPACE,
 			'/digest-cards',
 			array(
 				'methods'             => 'GET',
@@ -123,6 +146,32 @@ final class MarketingRoute {
 			);
 		}
 		return new \WP_REST_Response( self::coupon( $result['coupon'] ) + array( 'has_exclusions' => ! empty( $result['coupon']['excluded'] ) ) );
+	}
+
+	/** @return \WP_REST_Response|\WP_Error */
+	public function signup_coupon_state( \WP_REST_Request $request ) {
+		if ( ! function_exists( 'osa_signupcoupon_info' ) || ! defined( 'OSA_SIGNUP_COUPON_META_ISSUED' ) ) {
+			return self::unavailable();
+		}
+		$code = $request->get_param( 'code' );
+		$code = is_string( $code ) ? trim( $code ) : '';
+		if ( '' === $code ) {
+			return new \WP_Error( 'invalid_code', __( 'Give the coupon code.', 'opengunstore' ), array( 'status' => 400 ) );
+		}
+
+		// The site's own reminder skips a coupon that was used or has expired
+		// (osa_signupcoupon_run_reminder()); this is the same question, answered.
+		$info  = \osa_signupcoupon_info( $code );
+		$state = 'missing';
+		if ( $info && '' !== (string) get_post_meta( (int) $info['id'], OSA_SIGNUP_COUPON_META_ISSUED, true ) ) {
+			$state = $info['used'] > 0 ? 'redeemed' : ( $info['expired'] ? 'expired' : 'live' );
+		}
+		return new \WP_REST_Response(
+			array(
+				'code'  => strtoupper( $code ),
+				'state' => $state,
+			)
+		);
 	}
 
 	/** @return \WP_REST_Response|\WP_Error */

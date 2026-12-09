@@ -349,6 +349,45 @@ check( 'signup-coupon: the store\'s coupon switch off', $data( $coupon( 'ray@exa
 $GLOBALS['__ffl_test_options']['ffl_core_signup_coupon_enabled'] = '1';
 $GLOBALS['__ffl_test_options']['ffl_core_signup_coupon_terms']   = array( 'amount' => 20, 'minimum' => 100, 'days' => 3 );
 
+/* --- GET ffl-core/v1/signup-coupon --- */
+function register_rest_route( $ns, $path, $args ) { $GLOBALS['nf_rest_routes'][] = array( $ns . $path, $args ); }
+$state = static fn( $code ) => $data( $route->signup_coupon_state( new WP_REST_Request( null === $code ? array() : array( 'code' => $code ) ) ) );
+$route->routes();
+$get = array_values( array_filter( $GLOBALS['nf_rest_routes'], static fn( $r ) => 'ffl-core/v1/signup-coupon' === $r[0] && 'GET' === $r[1]['methods'] ) );
+check( 'signup-coupon state: a GET on the same path as the POST, behind the same key check', array( count( $get ), $get[0][1]['permission_callback'] ?? null ), array( 1, array( \FflCore\Pos\ConnectionRoute::class, 'allowed' ) ) );
+$GLOBALS['__ffl_test_caps'] = array();
+check( 'signup-coupon state: a REST key without manage_woocommerce is refused', call_user_func( $get[0][1]['permission_callback'] )->get_error_data()['status'], 401 );
+$GLOBALS['__ffl_test_caps'] = array( 'manage_woocommerce' => true );
+$live_code     = $other['code'];
+$redeemed_code = $data( $coupon( 'sam@example.com' ) )['code'];
+$expired_code  = $data( $coupon( 'tess@example.com' ) )['code'];
+$both_code     = $data( $coupon( 'uma@example.com' ) )['code'];
+WC_Coupon::$saved[ wc_get_coupon_id_by_code( $redeemed_code ) ]['usage_count'] = 1;
+WC_Coupon::$saved[ wc_get_coupon_id_by_code( $expired_code ) ]['date_expires']  = time() - 60;
+WC_Coupon::$saved[ wc_get_coupon_id_by_code( $both_code ) ]['usage_count']      = 1;
+WC_Coupon::$saved[ wc_get_coupon_id_by_code( $both_code ) ]['date_expires']     = time() - 60;
+$shop_coupon = new WC_Coupon(); // one of the shop's own codes, not a signup gift: no issued marker
+$shop_coupon->set_code( 'SHOPONLY10' );
+$shop_coupon->set_amount( 10 );
+$shop_coupon->save();
+$before = array( WC_Coupon::$saved, $GLOBALS['ffl_test_post_meta'], $GLOBALS['nf_coupon_codes'] );
+check( 'signup-coupon state: the four states, the code echoed in upper case (asked in any case, padded)', array(
+	$state( $live_code ), $state( ' ' . strtolower( $redeemed_code ) . ' ' ), $state( $expired_code ), $state( 'NOSUCH99' ),
+), array(
+	array( 'code' => $live_code, 'state' => 'live' ),
+	array( 'code' => $redeemed_code, 'state' => 'redeemed' ),
+	array( 'code' => $expired_code, 'state' => 'expired' ),
+	array( 'code' => 'NOSUCH99', 'state' => 'missing' ),
+) );
+check( 'signup-coupon state: used and expired is redeemed', $state( $both_code )['state'], 'redeemed' );
+check( 'signup-coupon state: a code that is not a signup coupon is missing, whatever it is', $state( 'shoponly10' ), array( 'code' => 'SHOPONLY10', 'state' => 'missing' ) );
+check( 'signup-coupon state: no code, an empty one or a non-string is a 400', array( $state( null ), $state( '' ), $state( '  ' ), $state( array( 'A' ) ) ), array_fill( 0, 4, array( 'invalid_code', 400 ) ) );
+check( 'signup-coupon state: read only, no coupon changed or minted by any of the calls', array( WC_Coupon::$saved, $GLOBALS['ffl_test_post_meta'], $GLOBALS['nf_coupon_codes'] ), $before );
+$live_id = wc_get_coupon_id_by_code( $live_code );
+unset( $GLOBALS['nf_coupon_codes'][ $live_id ] ); // deleted or trashed: WooCommerce no longer finds it by code
+check( 'signup-coupon state: a deleted coupon is missing', $state( $live_code )['state'], 'missing' );
+$GLOBALS['nf_coupon_codes'][ $live_id ] = strtolower( $live_code );
+
 /* --- GET ffl-core/v1/digest-cards --- */
 $GLOBALS['nf_products'] = array(
 	301 => new NfProduct( 301, '1299', 'Mosin M44', 'M44::7', true, 9 ),
