@@ -26,6 +26,7 @@ Both are U.S. government public data.
 = 1.5.0 =
 * POS: a contact who unsubscribes, bounces or is marked as a complaint in FluentCRM is reported to the POS.
 * POS: once FluentCRM is deactivated, the unsubscribe links in email it already sent go to the POS's unsubscribe page.
+* POS: an event the POS does not know yet is sent again later, so the shop can be updated before the POS.
 
 = 1.4.0 =
 * Web orders: a serial picked on the POS is written to the order, with a private order note. The customer gets no email.
