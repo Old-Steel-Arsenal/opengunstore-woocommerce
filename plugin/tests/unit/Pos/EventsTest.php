@@ -92,6 +92,21 @@ final class EventsTest extends TestCase {
 		$this->assertSame( array(), HttpRecorder::$calls, 'the visitor request makes no HTTP call' );
 	}
 
+	public function test_the_unsubscribed_event_is_queued_under_its_contract_name_with_the_documented_data(): void {
+		// The example in the class docblock (the contract the POS is built against)
+		// and the one the POS's own tests take as input are the same JSON.
+		$example = '{"email":"pat@example.com","status":"unsubscribed","reason":"Too many emails"}';
+		$source  = (string) file_get_contents( __DIR__ . '/../../../opengunstore/includes/pos/class-events.php' );
+		$this->assertSame( 1, preg_match( '/^ \*\s+(\{ "email": .*"status": "unsubscribed".*\})$/m', $source, $documented ) );
+		$this->assertSame( json_decode( $example, true ), json_decode( $documented[1], true ) );
+
+		$this->assertSame( 'contact.unsubscribed', Events::CONTACT_UNSUBSCRIBED );
+		$this->assertTrue( Events::emit( Events::CONTACT_UNSUBSCRIBED, json_decode( $example, true ) ) );
+		$event = $GLOBALS['__ffl_test_as']['enqueued'][0]['args'][0];
+		$this->assertSame( 'contact.unsubscribed', $event['type'] );
+		$this->assertSame( $example, json_encode( $event['data'] ) );
+	}
+
 	public function test_each_emit_is_its_own_event_id(): void {
 		Events::emit( Events::CONTACT_SUBSCRIBED, array() );
 		Events::emit( Events::CONTACT_SUBSCRIBED, array() );

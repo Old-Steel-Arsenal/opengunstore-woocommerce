@@ -1,8 +1,8 @@
 <?php
 /**
  * Website → POS events: the one way the shop tells the POS what visitors did
- * (subscribed, asked to be alerted, progressed through checkout), so the POS can
- * send the marketing email from one place.
+ * (subscribed, unsubscribed, asked to be alerted, progressed through checkout),
+ * so the POS can send the marketing email from one place.
  *
  * @package FflCore
  */
@@ -32,6 +32,17 @@ defined( 'ABSPATH' ) || exit;
  *   (30 days by default).
  * - One event per request today (lazy: the array shape is the batch contract; the
  *   shop sends a single element until volume justifies batching).
+ *
+ * TYPES. `contact.unsubscribed`: a contact stopped being mailable on the shop's
+ * side (asked to be taken off, bounced, or complained). Its `data`:
+ *
+ *   { "email": "pat@example.com", "status": "unsubscribed", "reason": "Too many emails" }
+ *
+ * - `email` is lower-cased and always present.
+ * - `status` is one of `unsubscribed`, `bounced`, `complained`.
+ * - `reason` is optional free text, 140 characters at most: what the reader
+ *   answered when unsubscribing, or the mail service's diagnostic for a bounce
+ *   or complaint. The key is absent when the shop has none.
  *
  * RESPONSE. The method's `message` is:
  *
@@ -73,9 +84,10 @@ final class Events {
 	public const METHOD  = 'ffl_woo_sync.woocommerce.client_api.web_events';
 	public const TIMEOUT = 15;
 
-	public const CONTACT_SUBSCRIBED = 'contact.subscribed';
-	public const ALERT_REQUESTED    = 'alert.requested';
-	public const CHECKOUT_UPDATED   = 'checkout.updated';
+	public const CONTACT_SUBSCRIBED   = 'contact.subscribed';
+	public const CONTACT_UNSUBSCRIBED = 'contact.unsubscribed';
+	public const ALERT_REQUESTED      = 'alert.requested';
+	public const CHECKOUT_UPDATED     = 'checkout.updated';
 
 	/** Seconds to wait before retry N (0-based): 1m, 5m, 30m, 2h, 12h, 1d, 1d. */
 	public const BACKOFF = array( 60, 300, 1800, 7200, 43200, 86400, 86400 );

@@ -802,6 +802,113 @@ osa_pos_fluentform_signup( new ThrowingSubscriber() );
 ini_set( 'error_log', (string) $err );
 check( 'fluent forms: a FluentCRM failure never reaches the form submission', \FflCore\Pos\Events::$sent, array() );
 
+/* --- pos-events: contacts FluentCRM stops mailing --- */
+// The contract with the POS, whose own tests take this same JSON as their input. Change both or neither.
+check(
+	'unsubscribed payload: the contract example, key for key',
+	json_encode( osa_pos_unsubscribed_payload( array( 'email' => ' Pat@Example.COM ', 'status' => 'unsubscribed', 'reason' => 'Too many emails' ) ) ),
+	'{"email":"pat@example.com","status":"unsubscribed","reason":"Too many emails"}'
+);
+check( 'unsubscribed payload: FluentCRM\'s four statuses are the POS\'s three (spammed is complained)', array_map(
+	function ( $st ) { return osa_pos_unsubscribed_payload( array( 'email' => 'a@b.co', 'status' => $st ) ); },
+	array( 'unsubscribed', 'bounced', 'complained', 'spammed' )
+), array(
+	array( 'email' => 'a@b.co', 'status' => 'unsubscribed' ),
+	array( 'email' => 'a@b.co', 'status' => 'bounced' ),
+	array( 'email' => 'a@b.co', 'status' => 'complained' ),
+	array( 'email' => 'a@b.co', 'status' => 'complained' ),
+) );
+check( 'unsubscribed payload: no email, or a contact that is still mailable -> nothing to send', array(
+	osa_pos_unsubscribed_payload( array( 'email' => '  ', 'status' => 'unsubscribed', 'reason' => 'x' ) ),
+	osa_pos_unsubscribed_payload( array( 'status' => 'bounced' ) ),
+	osa_pos_unsubscribed_payload( array( 'email' => 'a@b.co', 'status' => 'subscribed' ) ),
+	osa_pos_unsubscribed_payload( array( 'email' => 'a@b.co', 'status' => 'pending' ) ),
+	osa_pos_unsubscribed_payload( array( 'email' => 'a@b.co', 'status' => 'transactional' ) ),
+	osa_pos_unsubscribed_payload( array( 'email' => 'a@b.co', 'status' => 'Unsubscribed' ) ),
+	osa_pos_unsubscribed_payload( array( 'email' => 'a@b.co' ) ),
+), array_fill( 0, 7, array() ) );
+$cut = osa_pos_unsubscribed_payload( array( 'email' => 'a@b.co', 'status' => 'bounced', 'reason' => '  ' . str_repeat( 'é', 200 ) . '  ' ) );
+check( 'unsubscribed payload: reason trimmed and cut to 140 characters (not bytes)', array( mb_strlen( $cut['reason'] ), $cut['reason'] === str_repeat( 'é', 140 ) ), array( 140, true ) );
+check( 'unsubscribed payload: no reason key when there is none (absent, empty, blank, not text)', array_map(
+	function ( $in ) { return array_keys( osa_pos_unsubscribed_payload( array( 'email' => 'a@b.co', 'status' => 'unsubscribed' ) + $in ) ); },
+	array( array(), array( 'reason' => '' ), array( 'reason' => "  \n" ), array( 'reason' => null ), array( 'reason' => array( 'Too many emails' ) ) )
+), array_fill( 0, 5, array( 'email', 'status' ) ) );
+
+// FluentCRM's contact meta, as fluentcrm_get_subscriber_meta() reads it: [contact id][key].
+$GLOBALS['pe_meta'] = array();
+function fluentcrm_get_subscriber_meta( $id, $key, $default = '' ) {
+	if ( 666 === $id ) { throw new \RuntimeException( 'db' ); }
+	return isset( $GLOBALS['pe_meta'][ $id ][ $key ] ) ? $GLOBALS['pe_meta'][ $id ][ $key ] : $default;
+}
+$contact = function ( $id, $email, $status ) { return (object) array( 'id' => $id, 'email' => $email, 'status' => $status ); };
+$report  = function () { \FflCore\Pos\Events::$sent = array(); osa_pos_report_suppressed(); return \FflCore\Pos\Events::$sent; };
+
+foreach ( array( 'subscribed', 'pending', 'transactional', '' ) as $st ) { osa_pos_contact_status( $contact( 1, 'still@example.com', $st ) ); }
+osa_pos_contact_status( null );
+osa_pos_contact_status( 'not a contact' );
+osa_pos_contact_status( $contact( 2, '  ', 'unsubscribed' ) );
+check( 'suppressed listener: a contact that stays mailable, no contact, or no email -> nothing reported', $report(), array() );
+
+// The order FluentCRM does it in: the status actions fire, then the reason is stored.
+$pat = $contact( 7, 'Pat@Example.com', 'unsubscribed' );
+\FflCore\Pos\Events::$sent = array();
+osa_pos_contact_status( $pat );
+check( 'suppressed listener: nothing is sent from inside FluentCRM\'s action', \FflCore\Pos\Events::$sent, array() );
+$GLOBALS['pe_meta'][7]['unsubscribe_reason'] = 'Too many emails';
+check( 'suppressed listener: an unsubscribe is reported at shutdown, with the reason stored after the action fired', $report(), array(
+	array( 'contact.unsubscribed', array( 'email' => 'pat@example.com', 'status' => 'unsubscribed', 'reason' => 'Too many emails' ) ),
+) );
+check( 'suppressed listener: reported once; a second shutdown pass has nothing left', $report(), array() );
+
+// One status change fires fluent_crm/subscriber_status_changed and fluentcrm_subscriber_status_to_<status>.
+osa_pos_contact_status( $pat );
+osa_pos_contact_status( $pat );
+osa_pos_contact_status( $contact( 7, 'pat@example.com', 'unsubscribed' ) );
+check( 'suppressed listener: the same contact and status noted three times in a request -> one event', count( $report() ), 1 );
+
+$GLOBALS['pe_meta'][8] = array( 'unsubscribe_reason' => 'Too many emails', 'reason' => 'smtp; 550 5.1.1 user unknown' );
+$GLOBALS['pe_meta'][9] = array( 'unsubscribe_reason' => 'I never signed up' );
+osa_pos_contact_status( $contact( 8, 'gone@example.com', 'bounced' ) );
+osa_pos_contact_status( $contact( 9, 'angry@example.com', 'spammed' ) );
+osa_pos_contact_status( $contact( 10, 'quiet@example.com', 'complained' ) );
+check( 'suppressed listener: a bounce or complaint carries the mail service\'s reason, never an older unsubscribe answer; spammed goes out as complained', $report(), array(
+	array( 'contact.unsubscribed', array( 'email' => 'gone@example.com', 'status' => 'bounced', 'reason' => 'smtp; 550 5.1.1 user unknown' ) ),
+	array( 'contact.unsubscribed', array( 'email' => 'angry@example.com', 'status' => 'complained' ) ),
+	array( 'contact.unsubscribed', array( 'email' => 'quiet@example.com', 'status' => 'complained' ) ),
+) );
+
+osa_pos_contact_status( $contact( 11, 'back@example.com', 'unsubscribed' ) );
+osa_pos_contact_status( $contact( 11, 'back@example.com', 'subscribed' ) );
+osa_pos_contact_status( $contact( 12, 'worse@example.com', 'unsubscribed' ) );
+osa_pos_contact_status( $contact( 12, 'worse@example.com', 'bounced' ) );
+check( 'suppressed listener: the status the request ended on is what counts (mailable again -> nothing; unsubscribed then bounced -> bounced)', $report(), array(
+	array( 'contact.unsubscribed', array( 'email' => 'worse@example.com', 'status' => 'bounced' ) ),
+) );
+
+osa_pos_contacts_imported( array( $contact( 13, 'new@example.com', 'subscribed' ), $contact( 14, 'old@example.com', 'unsubscribed' ), null ) );
+osa_pos_contacts_imported( 'junk' );
+osa_pos_contacts_imported( new ArrayIterator( array( $contact( 15, 'dead@example.com', 'bounced' ) ) ) );
+check( 'suppressed listener: of the contacts an import created, the suppressed ones are reported', $report(), array(
+	array( 'contact.unsubscribed', array( 'email' => 'old@example.com', 'status' => 'unsubscribed' ) ),
+	array( 'contact.unsubscribed', array( 'email' => 'dead@example.com', 'status' => 'bounced' ) ),
+) );
+// An import of exactly one contact: do_action() passes array( $model ) on as $model.
+osa_pos_contacts_imported( $contact( 17, 'only@example.com', 'unsubscribed' ) );
+check( 'suppressed listener: an import that created a single contact hands over the contact itself, and it is still reported', $report(), array(
+	array( 'contact.unsubscribed', array( 'email' => 'only@example.com', 'status' => 'unsubscribed' ) ),
+) );
+
+class ThrowingContact { public function __get( $k ) { throw new \RuntimeException( 'db' ); } }
+$err = ini_set( 'error_log', '/dev/null' );
+osa_pos_contact_status( new ThrowingContact() );
+osa_pos_contact_status( $contact( 666, 'unreadable@example.com', 'unsubscribed' ) ); // its reason lookup throws
+osa_pos_contact_status( $contact( 16, 'after@example.com', 'unsubscribed' ) );
+$sent = $report();
+ini_set( 'error_log', (string) $err );
+check( 'suppressed listener: a FluentCRM failure never reaches FluentCRM\'s caller, and costs only that one report', $sent, array(
+	array( 'contact.unsubscribed', array( 'email' => 'after@example.com', 'status' => 'unsubscribed' ) ),
+) );
+
 // --- One New Arrivals send at a time ---
 function add_option( $k, $v ) { if ( array_key_exists( $k, $GLOBALS['na_options'] ) ) { return false; } $GLOBALS['na_options'][ $k ] = $v; return true; }
 unset( $GLOBALS['na_options']['osa_na_lock'] );
