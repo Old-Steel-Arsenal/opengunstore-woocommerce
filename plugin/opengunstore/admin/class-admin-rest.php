@@ -226,6 +226,16 @@ final class AdminRest {
 				'write' => array( SignupCoupon::class, 'sanitize_terms' ),
 			);
 		}
+		// The emails the POS sends instead of the site (growth/pos-events.php).
+		if ( defined( 'OSA_POS_SENDS' ) ) {
+			foreach ( \OSA_POS_SENDS as $option ) {
+				$fields[ $option ] = array(
+					'type'  => 'bool',
+					'read'  => static fn() => (bool) get_option( $option, false ),
+					'write' => array( $page, 'sanitize_checkbox' ),
+				);
+			}
+		}
 		return $fields;
 	}
 

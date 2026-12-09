@@ -278,6 +278,15 @@ export default function Settings() {
 						</CardBody>
 					</Card>
 				) }
+				{ 'ffl_core_pos_sends_welcome' in v && (
+					<Card className="ogs-card">
+						<CardHeader><h2>{ __( 'Sent by the POS', 'opengunstore' ) }</h2></CardHeader>
+						<CardBody className="ogs-fields">
+							<Toggle label={ __( 'Welcome email', 'opengunstore' ) } checked={ v.ffl_core_pos_sends_welcome } onChange={ ( x ) => set( 'ffl_core_pos_sends_welcome', x ) } />
+							<Toggle label={ __( 'New arrivals email', 'opengunstore' ) } checked={ v.ffl_core_pos_sends_new_arrivals } onChange={ ( x ) => set( 'ffl_core_pos_sends_new_arrivals', x ) } />
+						</CardBody>
+					</Card>
+				) }
 				<Card className="ogs-card ogs-panels">
 					<CardHeader><h2>{ __( 'Email text', 'opengunstore' ) }</h2></CardHeader>
 					{ err( COPY ) && <CardBody><p className="ogs-field-error">{ err( COPY ) }</p></CardBody> }

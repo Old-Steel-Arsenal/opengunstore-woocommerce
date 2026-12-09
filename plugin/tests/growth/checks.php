@@ -758,7 +758,8 @@ check( 'capture call sites: no referer and no tag -> those keys are simply absen
 class FakeContact { public $email = 'Asker@Example.com'; public $tags = null; public function attachTags( $ids ) {} }
 eval( 'namespace FluentCrm\\App\\Models; class Tag { public $id = 7; public $slug; public static function where( $k, $v ) { return new self(); } public function first() { return $this; } }' ); // find-or-create resolves to an existing tag
 $mt = osa_ma_tag_contact( new FakeContact(), $hubs['mosin-nagant'] );
-check( 'model alert: queues alert.requested kind=model with hub slug + label, and no contact.subscribed', \FflCore\Pos\Events::$sent, array(
+// The contact.subscribed that goes with it is the AJAX handler's (tests/no-fluentcrm.php checks both, with and without FluentCRM).
+check( 'model alert: tagging the contact queues alert.requested kind=model with hub slug + label', \FflCore\Pos\Events::$sent, array(
 	array( 'alert.requested', array( 'email' => 'asker@example.com', 'kind' => 'model', 'model_key' => 'mosin-nagant', 'model_label' => 'Mosin-Nagant Rifles' ) ),
 ) );
 

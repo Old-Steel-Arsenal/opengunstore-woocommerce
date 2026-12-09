@@ -1,8 +1,8 @@
 <?php
 /**
  * Website → POS events: the one way the shop tells the POS what visitors did
- * (subscribed, unsubscribed, asked to be alerted, progressed through checkout),
- * so the POS can send the marketing email from one place.
+ * (subscribed, unsubscribed, asked to be alerted, progressed through checkout)
+ * and what it listed, so the POS can send the marketing email from one place.
  *
  * @package FflCore
  */
@@ -43,6 +43,23 @@ defined( 'ABSPATH' ) || exit;
  * - `reason` is optional free text, 140 characters at most: what the reader
  *   answered when unsubscribing, or the mail service's diagnostic for a bounce
  *   or complaint. The key is absent when the shop has none.
+ *
+ * `contact.subscribed` from a model-alert form ("tell me when the next <model>
+ * lists"): asking for an alert is subscribing. `source` is "Model alert: <hub
+ * slug>", `tags` is [ "model-alert-<hub slug>" ], and an `alert.requested` with
+ * kind `model` for the same address follows it.
+ *
+ * `product.listed`: a product was published on the shop and is not a drop-ship
+ * listing at that moment (the shop's own new-arrivals rule). Its `data`:
+ *
+ *   { "product_id": 123, "sku": "ABC::SN1" }
+ *
+ * - Sent once per publish (a product unpublished and published again is sent
+ *   again). Nothing else: the hook fires before WooCommerce has written the
+ *   product's attributes and meta, so `sku` is absent when it was not written
+ *   yet, and a listing marked drop-ship a moment later is still sent. Read the
+ *   product through GET ffl-core/v1/digest-cards (class-marketing-route.php):
+ *   its `state` says whether it is still worth announcing.
  *
  * RESPONSE. The method's `message` is:
  *
@@ -91,6 +108,7 @@ final class Events {
 	public const CONTACT_UNSUBSCRIBED = 'contact.unsubscribed';
 	public const ALERT_REQUESTED      = 'alert.requested';
 	public const CHECKOUT_UPDATED     = 'checkout.updated';
+	public const PRODUCT_LISTED       = 'product.listed';
 
 	/** The rejection reason of a POS that does not know the event's type yet. */
 	private const NOT_YET = 'unknown_type';

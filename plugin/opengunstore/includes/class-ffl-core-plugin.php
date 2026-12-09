@@ -47,13 +47,17 @@ final class Plugin {
 	 */
 	public const NEEDS = array(
 		'reviews'       => array( 'FluentCRM' ),
-		'capture'       => array( 'FluentCRM' ),
 		'back_in_stock' => array( 'FluentCRM' ),
-		'new_arrivals'  => array( 'FluentCRM' ),
 		'crm_buyers'    => array( 'FluentCRM' ),
 		'cart_sync'     => array( 'FluentCRM', 'Cart Abandonment Recovery' ),
 		'email_opens'   => array( 'FluentCRM' ),
 	);
+
+	/**
+	 * Modules that need FluentCRM or a POS connection: the signup forms and the
+	 * new-arrivals queue hand what they collect to whichever is there.
+	 */
+	public const NEEDS_CRM_OR_POS = array( 'capture', 'new_arrivals' );
 
 	/** Plugin name => the constant its main file defines. */
 	private const DETECT = array(
@@ -185,6 +189,8 @@ final class Plugin {
 		array( '', 'includes/pos/class-connection-route.php', 'Pos\ConnectionRoute' ),
 		// The POS writes the serial it picked for a web order's unit back here.
 		array( '', 'includes/pos/class-serials-route.php', 'Pos\SerialsRoute' ),
+		// The POS asks for a subscriber's signup coupon and for new-arrival cards here.
+		array( '', 'includes/pos/class-marketing-route.php', 'Pos\MarketingRoute' ),
 
 		// Dropship Console metabox (RSR Direct Connect P5, spec §20 v2). The
 		// browser never reaches the POS: metabox JS → ConsoleAjax (capability +
@@ -350,6 +356,12 @@ final class Plugin {
 		foreach ( self::NEEDS[ $id ] ?? array() as $name ) {
 			if ( ! defined( self::DETECT[ $name ] ) ) {
 				$missing[] = $name;
+			}
+		}
+		if ( in_array( $id, self::NEEDS_CRM_OR_POS, true ) && ! defined( self::DETECT['FluentCRM'] ) ) {
+			require_once __DIR__ . '/pos/class-connection.php';
+			if ( ! Pos\Connection::configured() ) {
+				$missing[] = 'FluentCRM';
 			}
 		}
 		if ( in_array( $id, array( 'reviews', 'capture', 'back_in_stock', 'new_arrivals' ), true ) && '' === Growth\Brand::field( 'from' ) ) {

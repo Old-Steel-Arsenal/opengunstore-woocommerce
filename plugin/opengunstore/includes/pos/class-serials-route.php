@@ -60,20 +60,7 @@ final class SerialsRoute {
 	 * @param bool $is_rest_api_request WooCommerce's own answer.
 	 */
 	public static function is_ours( $is_rest_api_request ): bool {
-		if ( $is_rest_api_request ) {
-			return true;
-		}
-		$uri   = isset( $_SERVER['REQUEST_URI'] ) ? (string) wp_unslash( $_SERVER['REQUEST_URI'] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- only matched, never stored or printed.
-		$route = '/' . self::NAMESPACE . '/orders/\d+/serials/?';
-		// The path itself, or WordPress's own rest_route argument: never a match
-		// somewhere else in the query string.
-		$path = (string) wp_parse_url( $uri, PHP_URL_PATH );
-		if ( 1 === preg_match( '#/' . preg_quote( rest_get_url_prefix(), '#' ) . $route . '$#', rawurldecode( $path ) ) ) {
-			return true;
-		}
-		parse_str( (string) wp_parse_url( $uri, PHP_URL_QUERY ), $query );
-		return isset( $query['rest_route'] ) && is_string( $query['rest_route'] )
-			&& 1 === preg_match( '#^' . $route . '$#', $query['rest_route'] );
+		return $is_rest_api_request || ConnectionRoute::requested( '/orders/\d+/serials' );
 	}
 
 	/** @return \WP_REST_Response|\WP_Error */

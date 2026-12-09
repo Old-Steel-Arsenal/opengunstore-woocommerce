@@ -6,7 +6,9 @@
  * days, so a visitor on a model hub or a buyer's guide who finds nothing in
  * stock has nowhere to leave an email except the generic footer band. This
  * module gives them a per-model form and records the interest as a FluentCRM tag
- * `model-alert-<hub_slug>`.
+ * `model-alert-<hub_slug>` (when FluentCRM is there) and tells the POS: asking
+ * for an alert subscribes, so the POS gets contact.subscribed (tag
+ * `model-alert-<hub_slug>`) and alert.requested.
  *
  * Delivery is NOT here. Nothing is sent when a gun lists: the manual new-arrivals
  * send (newarrivals.php) reads these tags and pins the matching pieces first for
@@ -27,8 +29,8 @@
  * osa_ma_append_to_post()).
  *
  * The form is a capture.php form (src=model_alert): same AJAX endpoint, same
- * FluentCRM contact path, same welcome email. Only the pieces capture.php cannot
- * know live here: the hub check and the tag.
+ * contact path, same welcome email. Only the pieces capture.php cannot know live
+ * here: the hub check, the tag and the alert event.
  *
  * Function prefix: osa_ma_*.
  */
@@ -304,15 +306,19 @@ function osa_ma_tag_contact( $contact, array $hub ) {
 	// Dual-report to the POS (pos-events.php), every time the alert is
 	// (re-)requested: the POS dedupes. Outside the tag check on purpose: a
 	// FluentCRM tag that cannot be resolved must not hide the request from the
-	// POS. Only the alert: model alerts are deliberately off the new-arrivals
-	// audience, so no contact.subscribed.
-	osa_pos_emit( 'alert.requested', osa_pos_alert_payload( array(
-		'email'       => (string) $contact->email,
+	// POS. The contact.subscribed that goes with it is the caller's (capture.php).
+	osa_ma_emit_alert( (string) $contact->email, $hub );
+	return ! $had;
+}
+
+/** Tell the POS this address asked about the hub's model. */
+function osa_ma_emit_alert( $email, array $hub ) {
+	return osa_pos_emit( 'alert.requested', osa_pos_alert_payload( array(
+		'email'       => $email,
 		'kind'        => 'model',
 		'model_key'   => $hub['slug'],
 		'model_label' => $hub['label'],
 	) ) );
-	return ! $had;
 }
 
 /* -------------------------------------------------------------------------

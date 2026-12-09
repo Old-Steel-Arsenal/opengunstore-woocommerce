@@ -27,6 +27,11 @@ Both are U.S. government public data.
 * POS: a contact who unsubscribes, bounces or is marked as a complaint in FluentCRM is reported to the POS.
 * POS: once FluentCRM is deactivated, the unsubscribe links in email it already sent go to the POS's unsubscribe page.
 * POS: an event the POS does not know yet is sent again later, so the shop can be updated before the POS.
+* POS: events reach the POS whenever the shop is connected to it, with or without FluentCRM.
+* Marketing: without FluentCRM, a shop connected to the POS keeps its signup and model alert forms; what they collect goes to the POS, and the site sends no welcome email.
+* Marketing: a model alert request is reported to the POS as a subscription too.
+* Marketing: the welcome email (with the coupon reminder) and the new arrivals email can each be switched to the POS in Settings → Emails; the site then neither sends nor schedules them.
+* POS: new routes for the POS: ffl-core/v1/signup-coupon (a subscriber's signup coupon) and ffl-core/v1/digest-cards (new arrival cards); each new arrival is reported as a product.listed event.
 
 = 1.4.0 =
 * Web orders: a serial picked on the POS is written to the order, with a private order note. The customer gets no email.

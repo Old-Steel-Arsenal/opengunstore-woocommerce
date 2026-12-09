@@ -5,20 +5,25 @@
  * The marketing CRM is moving into the POS. Until FluentCRM is switched off the
  * site "reports twice": every FluentCRM write the site already does stays exactly
  * as it was, and the same fact is also handed to ffl-core's website -> POS event
- * queue (\FflCore\Pos\Events). This module is only the hand-off: a guarded emit
- * and three pure payload builders. It changes nothing a visitor can see and sends
- * nothing itself (emit() only enqueues; the HTTP happens in an Action Scheduler job).
+ * queue (\FflCore\Pos\Events). Once FluentCRM is gone the events are all there
+ * is. This module is only the hand-off: a guarded emit, four pure payload
+ * builders, and the switch that says which emails the POS sends instead of the
+ * site. It changes nothing a visitor can see and sends nothing itself (emit()
+ * only enqueues; the HTTP happens in an Action Scheduler job).
  *
- * ffl-core absent, too old (no Events class) or not connected to a POS = the call
- * returns false and the request carries on. The class is probed with class_exists
- * and the type strings are literals, so no ffl-core file is loaded and no ffl-core
+ * The emit depends on nothing but the POS connection: not on this module's own
+ * switch (that one is about FluentCRM contacts) and not on FluentCRM. ffl-core
+ * absent, too old (no Events class) or not connected to a POS = the call returns
+ * false and the request carries on. The class is probed with class_exists and the
+ * type strings are literals, so no ffl-core file is loaded and no ffl-core
  * constant is required.
  *
  * Callers: capture.php (contact.subscribed, alert.requested back_in_stock),
- * modelalerts' branch of the same AJAX handler (alert.requested model), and the
- * two FluentCRM listeners at the end of this file: Fluent Forms sign-ups
- * (contact.subscribed for every sign-up a Fluent Forms -> FluentCRM feed puts on
- * the list) and contacts FluentCRM stops mailing (contact.unsubscribed).
+ * modelalerts' branch of the same AJAX handler (contact.subscribed and
+ * alert.requested model), newarrivals.php (product.listed), and the two FluentCRM
+ * listeners at the end of this file: Fluent Forms sign-ups (contact.subscribed for
+ * every sign-up a Fluent Forms -> FluentCRM feed puts on the list) and contacts
+ * FluentCRM stops mailing (contact.unsubscribed).
  *
  * Function prefix: osa_pos_*.
  */
@@ -28,12 +33,12 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Queue one event for the POS. Never throws, never blocks the caller's request.
  *
- * @param string              $type 'contact.subscribed' | 'contact.unsubscribed' | 'alert.requested'.
+ * @param string              $type 'contact.subscribed' | 'contact.unsubscribed' | 'alert.requested' | 'product.listed'.
  * @param array<string,mixed> $data Payload from the builders below; empty = nothing to say.
  * @return bool True only when ffl-core queued it.
  */
 function osa_pos_emit( $type, array $data ) {
-	if ( ! $data || ! class_exists( '\FflCore\Pos\Events' ) || ! \FflCore\Plugin::runs( 'crm_buyers' ) ) {
+	if ( ! $data || ! class_exists( '\FflCore\Pos\Events' ) ) {
 		return false;
 	}
 	try {
@@ -41,6 +46,28 @@ function osa_pos_emit( $type, array $data ) {
 	} catch ( \Throwable $e ) {
 		return false;
 	}
+}
+
+/**
+ * The emails the POS can send instead of the site. An email listed here that the
+ * store switched to the POS is not sent, nor scheduled, by the site. Reviews and
+ * back-in-stock need no switch of their own: their modules only send, so
+ * switching the module off hands them over.
+ */
+const OSA_POS_SENDS = array(
+	'welcome'      => 'ffl_core_pos_sends_welcome',      // the welcome email and the coupon's last-day reminder
+	'new_arrivals' => 'ffl_core_pos_sends_new_arrivals', // the digest, model-alert versions included
+);
+
+/**
+ * Does the site send this email itself? Not once the store has switched it to
+ * the POS, and never without FluentCRM: its suppression list is the only one the
+ * site can read, so without it the site cannot tell who must not be mailed.
+ *
+ * @param string $email A key of OSA_POS_SENDS.
+ */
+function osa_pos_site_sends( $email ) {
+	return function_exists( 'FluentCrmApi' ) && isset( OSA_POS_SENDS[ $email ] ) && ! get_option( OSA_POS_SENDS[ $email ], false );
 }
 
 /** Trim + cut to $max characters (multibyte-safe where mbstring exists). */
@@ -126,6 +153,25 @@ function osa_pos_unsubscribed_payload( array $in ) {
 			'email'  => $email,
 			'status' => $status,
 			'reason' => osa_pos_clip( isset( $in['reason'] ) && is_scalar( $in['reason'] ) ? $in['reason'] : '', 140 ),
+		)
+	);
+}
+
+/**
+ * Payload of `product.listed`. Only what exists the moment a product is
+ * published: WooCommerce writes the rest of its data afterwards.
+ *
+ * @return array<string,mixed> empty without a product id.
+ */
+function osa_pos_listed_payload( $product_id, $sku ) {
+	$product_id = max( 0, (int) $product_id );
+	if ( ! $product_id ) {
+		return array();
+	}
+	return osa_pos_compact(
+		array(
+			'product_id' => $product_id,
+			'sku'        => osa_pos_clip( is_scalar( $sku ) ? $sku : '', 140 ),
 		)
 	);
 }
