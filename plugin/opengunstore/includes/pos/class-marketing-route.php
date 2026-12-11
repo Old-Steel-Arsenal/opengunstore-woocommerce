@@ -1,0 +1,309 @@
+<?php
+/**
+ * What the POS needs from the shop to send the marketing email itself: a new
+ * subscriber's coupon, and the cards of the pieces a new-arrivals email shows.
+ * The rules stay here, in one copy: the coupon is the welcome email's own
+ * (osa_signupcoupon_issue()), the cards are what the shop's digest prints today.
+ *
+ * Same authentication as the POS's other routes: a WooCommerce REST key whose
+ * user can manage WooCommerce, over HTTPS. Errors are WordPress REST errors,
+ * { "code": "<code>", "message": "…", "data": { "status": <http status> } }.
+ * Both routes answer 503 `unavailable` while the companion growth plugin runs
+ * instead of this plugin's marketing code.
+ *
+ * POST ffl-core/v1/signup-coupon  { "email": "pat@example.com" }
+ *
+ *   The address's signup coupon, minted on the first call and the same live
+ *   coupon on every later one. A coupon is never minted twice for one mailbox
+ *   (pat+x@, p.a.t@gmail.com are pat@), and a dead one is not replaced.
+ *
+ *   200 { "code": "ABCD2345", "label": "$20 off", "minimum": "100.00",
+ *         "expires_at": "2026-12-12T08:00:00+00:00", "has_exclusions": true }
+ *       code            what the customer types (upper case)
+ *       label           the amount as the welcome email prints it
+ *       minimum         order subtotal it needs, "0.00" = none
+ *       expires_at      UTC; WooCommerce refuses the code after this moment.
+ *                       The shop prints the date of one second earlier, in its
+ *                       own time zone, as the last day.
+ *       has_exclusions  some products refuse it (the welcome says so)
+ *   200 { "code": null, "reason": "<reason>" }   no coupon for this address:
+ *       disabled        the store switched the coupon off
+ *       no_amount       no amount is set
+ *       already_issued  this mailbox already had one, now expired or under another spelling
+ *       unavailable     WooCommerce coupons are not available
+ *       failed          minting failed (logged); a later call may succeed
+ *   400 invalid_email
+ *
+ * GET ffl-core/v1/signup-coupon?code=ABCD2345
+ *
+ *   Whether a signup coupon can still be used, for the POS to ask before it
+ *   sends a reminder. Read only: nothing is minted or changed.
+ *
+ *   200 { "code": "ABCD2345", "state": "live" }
+ *       code   as asked, upper case
+ *       state  live      unused and not expired
+ *              redeemed  used at least once (wins over expired)
+ *              expired   unused and past its expiry
+ *              missing   no such code, deleted or in the trash, or not a signup
+ *                        coupon: any other code of the shop answers missing too
+ *   400 invalid_code (no code, or an empty one)
+ *
+ * GET ffl-core/v1/digest-cards?ids=123,124&coupon=CODE
+ *
+ *   200 { "shop_url": "https://shop.example.com/shop/", "cards": [ … ], "coupon": null }
+ *   One card per id, in the order asked, duplicates dropped:
+ *     { "id": 123, "state": "listable", "name": "…", "url": "…", "image": "…",
+ *       "price_label": "$1,299.00", "sort_price": 1299.0, "sku": "…",
+ *       "hubs": [ { "slug": "mosin-nagant", "label": "Mosin-Nagant" } ] }
+ *     state  listable | out_of_stock | unpublished | dropship | missing; any
+ *            state but listable comes as { "id", "state" } only.
+ *     url    the product page, no tracking parameters.
+ *     image, price_label, sort_price: exactly what the shop's digest prints and
+ *            sorts by; price_label is the store's MAP text when the price is
+ *            hidden; sort_price is null when there is no price to show.
+ *     hubs   the model pages the piece belongs to ([] when none).
+ *   With coupon: "coupon": { "code": "SPRING20", "label": "20% off", "minimum":
+ *   "0.00", "expires_at": "…" | null, "excluded_ids": [ 124 ] }, excluded_ids
+ *   being the listable cards the coupon would not discount, or would discount
+ *   below MAP.
+ *   400 invalid_ids (none, or not positive integers), too_many_ids (over 50),
+ *       coupon_not_found, coupon_expired
+ *
+ * @package FflCore
+ */
+
+declare( strict_types=1 );
+
+namespace FflCore\Pos;
+
+defined( 'ABSPATH' ) || exit;
+
+final class MarketingRoute {
+
+	public const NAMESPACE = 'ffl-core/v1';
+	public const MAX_IDS   = 50;
+
+	public function register(): void {
+		add_action( 'rest_api_init', array( $this, 'routes' ) );
+		add_filter( 'woocommerce_rest_is_request_to_rest_api', array( self::class, 'is_ours' ) );
+	}
+
+	public function routes(): void {
+		register_rest_route(
+			self::NAMESPACE,
+			'/signup-coupon',
+			array(
+				'methods'             => 'POST',
+				'callback'            => array( $this, 'signup_coupon' ),
+				'permission_callback' => array( ConnectionRoute::class, 'allowed' ),
+			)
+		);
+		register_rest_route(
+			self::NAMESPACE,
+			'/signup-coupon',
+			array(
+				'methods'             => 'GET',
+				'callback'            => array( $this, 'signup_coupon_state' ),
+				'permission_callback' => array( ConnectionRoute::class, 'allowed' ),
+			)
+		);
+		register_rest_route(
+			self::NAMESPACE,
+			'/digest-cards',
+			array(
+				'methods'             => 'GET',
+				'callback'            => array( $this, 'digest_cards' ),
+				'permission_callback' => array( ConnectionRoute::class, 'allowed' ),
+			)
+		);
+	}
+
+	/**
+	 * Let WooCommerce authenticate these routes with its REST keys.
+	 *
+	 * @param bool $is_rest_api_request WooCommerce's own answer.
+	 */
+	public static function is_ours( $is_rest_api_request ): bool {
+		return $is_rest_api_request || ConnectionRoute::requested( '/(?:signup-coupon|digest-cards)' );
+	}
+
+	/** @return \WP_REST_Response|\WP_Error */
+	public function signup_coupon( \WP_REST_Request $request ) {
+		if ( ! function_exists( 'osa_signupcoupon_issue_result' ) ) {
+			return self::unavailable();
+		}
+		$email  = $request->get_param( 'email' );
+		$result = \osa_signupcoupon_issue_result( is_string( $email ) ? $email : '' );
+		if ( 'invalid_email' === $result['reason'] ) {
+			return new \WP_Error( 'invalid_email', __( 'That is not an email address.', 'opengunstore' ), array( 'status' => 400 ) );
+		}
+		if ( ! $result['coupon'] ) {
+			return new \WP_REST_Response(
+				array(
+					'code'   => null,
+					'reason' => $result['reason'],
+				)
+			);
+		}
+		return new \WP_REST_Response( self::coupon( $result['coupon'] ) + array( 'has_exclusions' => ! empty( $result['coupon']['excluded'] ) ) );
+	}
+
+	/** @return \WP_REST_Response|\WP_Error */
+	public function signup_coupon_state( \WP_REST_Request $request ) {
+		if ( ! function_exists( 'osa_signupcoupon_info' ) || ! defined( 'OSA_SIGNUP_COUPON_META_ISSUED' ) ) {
+			return self::unavailable();
+		}
+		$code = $request->get_param( 'code' );
+		$code = is_string( $code ) ? trim( $code ) : '';
+		if ( '' === $code ) {
+			return new \WP_Error( 'invalid_code', __( 'Give the coupon code.', 'opengunstore' ), array( 'status' => 400 ) );
+		}
+
+		// The site's own reminder skips a coupon that was used or has expired
+		// (osa_signupcoupon_run_reminder()); this is the same question, answered.
+		$info  = \osa_signupcoupon_info( $code );
+		$state = 'missing';
+		if ( $info && '' !== (string) get_post_meta( (int) $info['id'], OSA_SIGNUP_COUPON_META_ISSUED, true ) ) {
+			$state = $info['used'] > 0 ? 'redeemed' : ( $info['expired'] ? 'expired' : 'live' );
+		}
+		return new \WP_REST_Response(
+			array(
+				'code'  => strtoupper( $code ),
+				'state' => $state,
+			)
+		);
+	}
+
+	/** @return \WP_REST_Response|\WP_Error */
+	public function digest_cards( \WP_REST_Request $request ) {
+		if ( ! function_exists( 'osa_na_product_state' ) || ! function_exists( 'osa_na_product_image' ) || ! function_exists( 'osa_na_price_label' )
+			|| ! function_exists( 'osa_na_advertised_price' ) || ! function_exists( 'osa_na_coupon_info' ) || ! function_exists( 'osa_na_coupon_exclusions' )
+			|| ! function_exists( 'osa_ma_hubs' ) || ! function_exists( 'osa_ma_product_hubs' ) ) {
+			return self::unavailable();
+		}
+		$ids = self::ids( $request->get_param( 'ids' ) );
+		if ( is_wp_error( $ids ) ) {
+			return $ids;
+		}
+
+		// The digest's own check: a code that does not exist or is dead stops the send.
+		$code   = $request->get_param( 'coupon' );
+		$code   = is_string( $code ) ? trim( $code ) : '';
+		$coupon = null;
+		if ( '' !== $code ) {
+			$coupon = \osa_na_coupon_info( $code );
+			if ( null === $coupon ) {
+				return new \WP_Error( 'coupon_not_found', __( 'There is no coupon with that code.', 'opengunstore' ), array( 'status' => 400 ) );
+			}
+			if ( $coupon['expired'] ) {
+				return new \WP_Error( 'coupon_expired', __( 'That coupon has expired.', 'opengunstore' ), array( 'status' => 400 ) );
+			}
+		}
+
+		$hubs     = \osa_ma_hubs();
+		$cards    = array();
+		$listable = array();
+		foreach ( $ids as $id ) {
+			$product = wc_get_product( $id );
+			$state   = self::state( (string) \osa_na_product_state( $id, $product ) );
+			if ( 'listable' !== $state ) {
+				$cards[] = array(
+					'id'    => $id,
+					'state' => $state,
+				);
+				continue;
+			}
+			$listable[] = $product;
+			$cards[]    = array(
+				'id'          => $id,
+				'state'       => $state,
+				'name'        => $product->get_name(),
+				'url'         => (string) get_permalink( $id ),
+				'image'       => (string) \osa_na_product_image( $product ),
+				'price_label' => (string) \osa_na_price_label( $product ),
+				'sort_price'  => \osa_na_advertised_price( $product ),
+				'sku'         => (string) $product->get_sku(),
+				'hubs'        => array_map(
+					static fn( string $slug ) => array(
+						'slug'  => $slug,
+						'label' => (string) $hubs[ $slug ]['label'],
+					),
+					\osa_ma_product_hubs( $id, $hubs )
+				),
+			);
+		}
+
+		$shop = function_exists( 'wc_get_page_permalink' ) ? (string) wc_get_page_permalink( 'shop' ) : '';
+		return new \WP_REST_Response(
+			array(
+				'shop_url' => '' !== $shop ? $shop : home_url( '/' ),
+				'cards'    => $cards,
+				'coupon'   => $coupon ? self::coupon( $coupon ) + array( 'excluded_ids' => array_map( 'intval', array_keys( \osa_na_coupon_exclusions( $coupon, $listable ) ) ) ) : null,
+			)
+		);
+	}
+
+	/**
+	 * Pure. The digest's verdict on a piece (osa_na_product_state()) as a state.
+	 */
+	public static function state( string $verdict ): string {
+		switch ( $verdict ) {
+			case 'announce':
+				return 'listable';
+			case 'skip: gone':
+				return 'missing';
+			case 'skip: drop-ship':
+				return 'dropship';
+			case 'skip: sold/out of stock':
+				return 'out_of_stock';
+			default:
+				return 'unpublished'; // 'skip: <post status>'
+		}
+	}
+
+	/**
+	 * Pure. The `ids` parameter as unique product ids, in order.
+	 *
+	 * @param mixed $raw "1,2,3".
+	 * @return array<int,int>|\WP_Error
+	 */
+	public static function ids( $raw ) {
+		$parts = is_string( $raw ) && '' !== trim( $raw ) ? explode( ',', $raw ) : array();
+		if ( count( $parts ) > self::MAX_IDS ) {
+			/* translators: %d: the most product ids one request may ask for */
+			return new \WP_Error( 'too_many_ids', sprintf( __( 'Ask for %d products at most.', 'opengunstore' ), self::MAX_IDS ), array( 'status' => 400 ) );
+		}
+		$ids = array();
+		foreach ( $parts as $part ) {
+			$part = trim( $part );
+			if ( ! ctype_digit( $part ) || 0 === (int) $part ) {
+				$parts = array();
+				break;
+			}
+			$ids[ (int) $part ] = (int) $part;
+		}
+		if ( ! $parts ) {
+			return new \WP_Error( 'invalid_ids', __( 'Give the product ids as a comma-separated list.', 'opengunstore' ), array( 'status' => 400 ) );
+		}
+		return array_values( $ids );
+	}
+
+	/**
+	 * A coupon as both routes return it.
+	 *
+	 * @param array<string,mixed> $info osa_na_coupon_info() / osa_signupcoupon_info().
+	 * @return array{code:string,label:string,minimum:string,expires_at:?string}
+	 */
+	private static function coupon( array $info ): array {
+		return array(
+			'code'       => (string) $info['display'],
+			'label'      => (string) $info['label'],
+			'minimum'    => number_format( (float) $info['minimum'], 2, '.', '' ),
+			'expires_at' => $info['expires'] ? gmdate( 'c', (int) $info['expires'] ) : null,
+		);
+	}
+
+	private static function unavailable(): \WP_Error {
+		return new \WP_Error( 'unavailable', __( 'The marketing code is not running on this site.', 'opengunstore' ), array( 'status' => 503 ) );
+	}
+}

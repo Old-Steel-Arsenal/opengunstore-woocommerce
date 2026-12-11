@@ -36,6 +36,13 @@
  * list). Everything else — the 8-piece cap, drop-ship exclusion, queue removal,
  * campaign id, open tracking, unsubscribe — is the one path below.
  *
+ * THE POS. Every piece that enters the queue is also reported to the POS
+ * (product.listed), which builds its own digest from the cards the
+ * ffl-core/v1/digest-cards route returns. A store that switched this email to the
+ * POS (osa_pos_site_sends()) keeps queueing and reporting; the site just never
+ * sends the digest live or arms its timer. Preview and test copies still work.
+ * Nothing drains the queue then, so it keeps the latest OSA_NA_UNSENT_KEEP only.
+ *
  * Function prefix: osa_na_* (no collision with the other modules).
  */
 
@@ -49,6 +56,9 @@ if ( ! defined( 'OSA_NA_MIN_GAP' ) ) {
 }
 if ( ! defined( 'OSA_NA_MAX_LISTED' ) ) {
 	define( 'OSA_NA_MAX_LISTED', 8 ); // products listed per email; the rest roll into "…and N more".
+}
+if ( ! defined( 'OSA_NA_UNSENT_KEEP' ) ) {
+	define( 'OSA_NA_UNSENT_KEEP', 50 ); // queue entries kept while the site does not send the digest (nothing drains it then).
 }
 if ( ! defined( 'OSA_NA_MAX_RECIPIENTS' ) ) {
 	define( 'OSA_NA_MAX_RECIPIENTS', 0 ); // per-run recipient cap; 0 = no cap (owner decision 2026-09-18). Set it in wp-config.php to re-arm one.
@@ -152,7 +162,13 @@ function osa_na_on_publish( $new_status, $old_status, $post ) {
 	if ( osa_na_is_drop_ship( $post->ID ) ) {
 		return;
 	}
-	osa_na_queue_add( $post->ID );
+	$queue = osa_na_queue_add( $post->ID );
+	if ( ! osa_pos_site_sends( 'new_arrivals' ) && count( $queue ) > OSA_NA_UNSENT_KEEP ) {
+		update_option( 'osa_na_queue', array_slice( $queue, -OSA_NA_UNSENT_KEEP ), false );
+	}
+	// Id and SKU only: the rest of the product is written after this hook, and a
+	// piece that turns out to be drop-ship is filtered out when its card is read.
+	osa_pos_emit( 'product.listed', osa_pos_listed_payload( $post->ID, get_post_meta( $post->ID, '_sku', true ) ) );
 	// With auto-send off this only ever tidies up; the queue just grows until
 	// someone sends it, which is the point.
 	osa_na_sync_schedule();
@@ -208,7 +224,7 @@ function osa_na_run_digest() {
  */
 function osa_na_sync_schedule() {
 	$armed = (bool) wp_next_scheduled( 'osa_na_digest' );
-	if ( osa_na_auto_send() ) {
+	if ( osa_na_auto_send() && osa_pos_site_sends( 'new_arrivals' ) ) {
 		if ( ! $armed ) {
 			wp_schedule_single_event( time() + OSA_NA_DIGEST_DELAY, 'osa_na_digest' );
 		}
@@ -315,6 +331,11 @@ function osa_na_dispatch_run( $opts ) {
 	}
 
 	$is_live = ! $opts['dry_run'] && '' === $opts['test_to'];
+
+	// Switched to the POS: nothing goes to the list from here (the queue is kept).
+	if ( $is_live && ! osa_pos_site_sends( 'new_arrivals' ) ) {
+		return array( 'status' => 'sent_by_pos' );
+	}
 
 	// Frequency cap. It exists to stop a timer from mailing twice in a day, so
 	// it applies to the timer; a human who typed `send` has already made that

@@ -92,6 +92,21 @@ final class EventsTest extends TestCase {
 		$this->assertSame( array(), HttpRecorder::$calls, 'the visitor request makes no HTTP call' );
 	}
 
+	public function test_the_unsubscribed_event_is_queued_under_its_contract_name_with_the_documented_data(): void {
+		// The example in the class docblock (the contract the POS is built against)
+		// and the one the POS's own tests take as input are the same JSON.
+		$example = '{"email":"pat@example.com","status":"unsubscribed","reason":"Too many emails"}';
+		$source  = (string) file_get_contents( __DIR__ . '/../../../opengunstore/includes/pos/class-events.php' );
+		$this->assertSame( 1, preg_match( '/^ \*\s+(\{ "email": .*"status": "unsubscribed".*\})$/m', $source, $documented ) );
+		$this->assertSame( json_decode( $example, true ), json_decode( $documented[1], true ) );
+
+		$this->assertSame( 'contact.unsubscribed', Events::CONTACT_UNSUBSCRIBED );
+		$this->assertTrue( Events::emit( Events::CONTACT_UNSUBSCRIBED, json_decode( $example, true ) ) );
+		$event = $GLOBALS['__ffl_test_as']['enqueued'][0]['args'][0];
+		$this->assertSame( 'contact.unsubscribed', $event['type'] );
+		$this->assertSame( $example, json_encode( $event['data'] ) );
+	}
+
 	public function test_each_emit_is_its_own_event_id(): void {
 		Events::emit( Events::CONTACT_SUBSCRIBED, array() );
 		Events::emit( Events::CONTACT_SUBSCRIBED, array() );
@@ -141,7 +156,7 @@ final class EventsTest extends TestCase {
 	}
 
 	public function test_a_rejected_event_is_logged_without_its_data_and_its_retry_cancelled(): void {
-		$this->respond( array( 'accepted' => array(), 'rejected' => array( array( 'id' => 'evt-1', 'reason' => 'unknown_type' ) ) ) );
+		$this->respond( array( 'accepted' => array(), 'rejected' => array( array( 'id' => 'evt-1', 'reason' => 'invalid_data' ) ) ) );
 		Events::deliver( self::event(), 0 );
 
 		$this->assertCount( 1, $GLOBALS['__ffl_test_as']['unscheduled'] );
@@ -150,8 +165,23 @@ final class EventsTest extends TestCase {
 		$log = $this->logged();
 		$this->assertStringContainsString( 'evt-1', $log );
 		$this->assertStringContainsString( 'contact.subscribed', $log );
-		$this->assertStringContainsString( 'unknown_type', $log );
+		$this->assertStringContainsString( 'invalid_data', $log );
 		$this->assertStringNotContainsString( self::EMAIL, $log );
+	}
+
+	public function test_a_pos_that_does_not_know_the_type_yet_is_asked_again(): void {
+		$this->respond( array( 'accepted' => array(), 'rejected' => array( array( 'id' => 'evt-1', 'reason' => 'unknown_type' ) ) ) );
+		Events::deliver( self::event(), 0 );
+
+		$this->assertCount( 1, $GLOBALS['__ffl_test_as']['scheduled'] );
+		$this->assertSame( array( self::event(), 1 ), $GLOBALS['__ffl_test_as']['scheduled'][0]['args'] );
+		$this->assertSame( array(), $GLOBALS['__ffl_test_as']['unscheduled'], 'the retry stays' );
+		$this->assertSame( '', trim( $this->logged() ), 'nothing to log until the retries run out' );
+
+		$GLOBALS['__ffl_test_as']['scheduled'] = array();
+		Events::deliver( self::event(), count( Events::BACKOFF ) );
+		$this->assertSame( array(), $GLOBALS['__ffl_test_as']['scheduled'] );
+		$this->assertStringContainsString( 'given up after 8 attempts: unknown_type', $this->logged() );
 	}
 
 	public function test_a_rejection_reason_is_reduced_to_a_short_code_before_it_is_logged(): void {

@@ -47,13 +47,17 @@ final class Plugin {
 	 */
 	public const NEEDS = array(
 		'reviews'       => array( 'FluentCRM' ),
-		'capture'       => array( 'FluentCRM' ),
 		'back_in_stock' => array( 'FluentCRM' ),
-		'new_arrivals'  => array( 'FluentCRM' ),
 		'crm_buyers'    => array( 'FluentCRM' ),
 		'cart_sync'     => array( 'FluentCRM', 'Cart Abandonment Recovery' ),
 		'email_opens'   => array( 'FluentCRM' ),
 	);
+
+	/**
+	 * Modules that need FluentCRM or a POS connection: the signup forms and the
+	 * new-arrivals queue hand what they collect to whichever is there.
+	 */
+	public const NEEDS_CRM_OR_POS = array( 'capture', 'new_arrivals' );
 
 	/** Plugin name => the constant its main file defines. */
 	private const DETECT = array(
@@ -115,7 +119,9 @@ final class Plugin {
 		array( '', 'includes/class-signup-coupon.php', 'SignupCoupon' ),
 		array( '', 'includes/growth/class-doctor.php', 'Growth\\Doctor::register' ),
 		array( 'ga4', 'includes/growth/analytics.php', '\\osa_ga4_register' ),
-		array( 'crm_buyers', 'includes/growth/pos-events.php', '\\osa_pos_register' ),
+		// What FluentCRM stops mailing is reported to the POS whatever the modules'
+		// switches say: the POS must not keep mailing someone who unsubscribed.
+		array( '', '', 'Plugin::boot_pos_reports' ),
 		array( 'capture', 'includes/growth/capture.php', '\\osa_capture_register' ),
 		array( 'new_arrivals', 'includes/growth/modelalerts.php', '\\osa_ma_register' ),
 		array( 'reviews', 'includes/growth/reviews.php', '\\osa_review_register' ),
@@ -179,10 +185,14 @@ final class Plugin {
 		array( '', 'includes/pos/class-signature.php', '' ),
 		array( '', 'includes/pos/class-connection.php', '' ),
 		array( '', 'includes/pos/class-events.php', 'Plugin::boot_pos_events' ),
+		// Unsubscribe links in email already sent go to the POS once FluentCRM is gone.
+		array( '', 'includes/pos/class-legacy-unsubscribe.php', 'Pos\LegacyUnsubscribe::register' ),
 		// The POS's one-click connect hands the shop its connection here.
 		array( '', 'includes/pos/class-connection-route.php', 'Pos\ConnectionRoute' ),
 		// The POS writes the serial it picked for a web order's unit back here.
 		array( '', 'includes/pos/class-serials-route.php', 'Pos\SerialsRoute' ),
+		// The POS asks for a subscriber's signup coupon and for new-arrival cards here.
+		array( '', 'includes/pos/class-marketing-route.php', 'Pos\MarketingRoute' ),
 
 		// Dropship Console metabox (RSR Direct Connect P5, spec §20 v2). The
 		// browser never reaches the POS: metabox JS → ConsoleAjax (capability +
@@ -350,7 +360,16 @@ final class Plugin {
 				$missing[] = $name;
 			}
 		}
-		if ( in_array( $id, array( 'reviews', 'capture', 'back_in_stock', 'new_arrivals' ), true ) && '' === Growth\Brand::field( 'from' ) ) {
+		if ( in_array( $id, self::NEEDS_CRM_OR_POS, true ) && ! defined( self::DETECT['FluentCRM'] ) ) {
+			require_once __DIR__ . '/pos/class-connection.php';
+			if ( ! Pos\Connection::configured() ) {
+				$missing[] = 'FluentCRM';
+			}
+		}
+		// The From address of what the site sends. Without FluentCRM the signup
+		// forms and the new-arrivals queue only report to the POS: nothing to send from.
+		$sends = defined( self::DETECT['FluentCRM'] ) ? array( 'reviews', 'capture', 'back_in_stock', 'new_arrivals' ) : array( 'reviews', 'back_in_stock' );
+		if ( in_array( $id, $sends, true ) && '' === Growth\Brand::field( 'from' ) ) {
 			$missing[] = 'From address';
 		}
 		if ( 'reviews' === $id && '' === Growth\Brand::field( 'review_url' ) ) {
@@ -483,6 +502,21 @@ final class Plugin {
 			add_action( 'admin_menu', 'osa_ga4_admin_menu', 11 );
 			add_action( 'admin_init', 'osa_ga4_register_settings' );
 			add_filter( 'option_page_capability_osa_ga4_group', 'osa_ga4_option_page_capability' );
+		}
+	}
+
+	/**
+	 * The hand-off to the POS (growth/pos-events.php): loaded for every module
+	 * that reports through it, and its FluentCRM listeners registered while
+	 * FluentCRM is there. Not while the companion growth plugin runs its own copy.
+	 */
+	private static function boot_pos_reports(): void {
+		if ( defined( self::COMPANION ) ) {
+			return;
+		}
+		require_once FFL_CORE_DIR . 'includes/growth/pos-events.php';
+		if ( defined( self::DETECT['FluentCRM'] ) ) {
+			\osa_pos_register();
 		}
 	}
 

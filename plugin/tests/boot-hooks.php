@@ -5,14 +5,15 @@
  * add_action() / add_filter() / add_shortcode() call. ModulesOffTest runs one
  * process per case.
  *
- *   php tests/boot-hooks.php front|admin ['{"seo":0}'] [--bare|--no-values|--companion]
+ *   php tests/boot-hooks.php front|admin ['{"seo":0}'] [--bare|--no-values|--companion|--pos]
  *
  * The second argument is the `ffl_core_modules` option for the run. FluentCRM
  * and Cart Abandonment Recovery count as installed unless --bare, and the store
  * values the marketing modules need are filled in unless --no-values; --companion
  * runs with the companion growth plugin active (its constant and one of its
  * functions declared, as it would have done before ffl-core boots); --no-wc runs
- * with WooCommerce deactivated (none of its classes exist).
+ * with WooCommerce deactivated (none of its classes exist); --pos with a POS
+ * connection stored.
  *
  * The Composer autoloader is switched off before boot(): WordPress has none for
  * this plugin, so a class that boot() did not require must be a fatal here too.
@@ -97,6 +98,9 @@ if ( ! in_array( '--no-values', $ffl_boot_flags, true ) ) {
 	$GLOBALS['__ffl_test_options']['ffl_core_growth_brand']        = array( 'from' => 'noreply@store.test', 'review_url' => 'https://g.page/r/x/review' );
 	$GLOBALS['__ffl_test_options']['ffl_core_signup_coupon_terms'] = array( 'amount' => 10, 'minimum' => 0, 'days' => 3 );
 	$GLOBALS['__ffl_test_options']['osa_ga4_settings']             = array( 'measurement_id' => 'G-TEST' );
+}
+if ( in_array( '--pos', $ffl_boot_flags, true ) ) {
+	$GLOBALS['__ffl_test_options']['ffl_core_dropship_pos'] = array( 'base_url' => 'https://pos.example.com', 'api_key' => 'k', 'api_secret' => 's' );
 }
 if ( in_array( '--companion', $ffl_boot_flags, true ) ) {
 	define( 'OSA_GROWTH_VERSION', 'test' );

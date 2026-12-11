@@ -4,7 +4,7 @@ Tags: woocommerce, ffl, firearms, checkout
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 1.4.0
+Stable tag: 1.5.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -22,6 +22,16 @@ OpenGunstore adds what a firearms dealer needs to a WooCommerce store: shoppers 
 Both are U.S. government public data.
 
 == Changelog ==
+
+= 1.5.0 =
+* POS: a contact who unsubscribes, bounces or is marked as a complaint in FluentCRM is reported to the POS, whichever modules are switched on.
+* POS: once FluentCRM is deactivated, the unsubscribe and manage-subscription links in email it already sent go to the POS's unsubscribe page; a mail client's one-click unsubscribe arrives there as one.
+* POS: an event the POS does not know yet is sent again later, so the shop can be updated before the POS.
+* POS: events reach the POS whenever the shop is connected to it, with or without FluentCRM.
+* Marketing: without FluentCRM, a shop connected to the POS keeps its signup and model alert forms; what they collect goes to the POS, and the site sends no welcome email.
+* Marketing: a model alert request is reported to the POS as a subscription too.
+* Marketing: the welcome email (with the coupon reminder) and the new arrivals email can each be switched to the POS in Settings → Emails; the site then neither sends nor schedules them, and the signup forms no longer promise a coupon. The switches are offered, and count, only while the shop is connected to a POS.
+* POS: new routes for the POS: ffl-core/v1/signup-coupon (a subscriber's signup coupon) and ffl-core/v1/digest-cards (new arrival cards); each new arrival is reported as a product.listed event.
 
 = 1.4.0 =
 * Web orders: a serial picked on the POS is written to the order, with a private order note. The customer gets no email.

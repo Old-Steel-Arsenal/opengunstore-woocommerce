@@ -58,8 +58,10 @@ final class GrowthWiringTest extends TestCase {
 
 	public function test_an_empty_store_value_blocks_the_module_that_needs_it(): void {
 		$this->assertSame( array( 'FluentCRM', 'From address', 'Google review link' ), Plugin::missing( 'reviews' ) );
-		$this->assertSame( array( 'FluentCRM', 'From address', 'coupon amount' ), Plugin::missing( 'capture' ) );
-		$this->assertSame( array( 'FluentCRM', 'From address' ), Plugin::missing( 'new_arrivals' ) );
+		// Without FluentCRM the forms and the queue send nothing themselves: no From address asked of them.
+		$this->assertSame( array( 'FluentCRM', 'coupon amount' ), Plugin::missing( 'capture' ) );
+		$this->assertSame( array( 'FluentCRM' ), Plugin::missing( 'new_arrivals' ) );
+		$this->assertSame( array( 'FluentCRM', 'From address' ), Plugin::missing( 'back_in_stock' ) );
 		$this->assertSame( array( 'GA4 measurement ID' ), Plugin::blockers( 'ga4' ) );
 		$this->assertSame( array( 'FluentCRM' ), Plugin::missing( 'crm_buyers' ), 'sends nothing itself' );
 

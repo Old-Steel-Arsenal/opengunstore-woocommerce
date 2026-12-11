@@ -42,7 +42,7 @@ final class ModuleMap {
 		'capture'       => array( 'includes/growth/capture.php', 'includes/growth/signupcoupon.php', 'includes/growth/signupcoupon-cli.php' ),
 		'back_in_stock' => array( 'includes/growth/backinstock.php' ),
 		'new_arrivals'  => array( 'includes/growth/newarrivals.php', 'includes/growth/newarrivals-cli.php', 'includes/growth/modelalerts.php' ),
-		'crm_buyers'    => array( 'includes/growth/buyers.php', 'includes/growth/pos-customers.php', 'includes/growth/pos-events.php' ),
+		'crm_buyers'    => array( 'includes/growth/buyers.php', 'includes/growth/pos-customers.php' ),
 		'cart_sync'     => array( 'includes/growth/crm-sync.php' ),
 		'email_opens'   => array( 'includes/growth/emailopens.php' ),
 	);

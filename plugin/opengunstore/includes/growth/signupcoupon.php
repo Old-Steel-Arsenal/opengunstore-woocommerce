@@ -141,16 +141,34 @@ function osa_signupcoupon_set_exclusions( $ids ) {
  *                    email without an offer", never as a reason not to send.
  */
 function osa_signupcoupon_issue( $email ) {
+	return osa_signupcoupon_issue_result( $email )['coupon'];
+}
+
+/**
+ * osa_signupcoupon_issue(), saying why when there is no coupon (the POS's
+ * signup-coupon route reports it).
+ *
+ * @return array{coupon:array|null,reason:string} reason '' with a coupon, else
+ *         invalid_email | disabled | no_amount | unavailable | already_issued | failed.
+ */
+function osa_signupcoupon_issue_result( $email ) {
+	$none  = function ( $reason ) {
+		return array( 'coupon' => null, 'reason' => $reason );
+	};
 	$email = sanitize_email( (string) $email );
-	if ( ! $email || ! is_email( $email ) || ! osa_signupcoupon_enabled() ) {
-		return null;
+	if ( ! $email || ! is_email( $email ) ) {
+		return $none( 'invalid_email' );
+	}
+	if ( ! osa_signupcoupon_enabled() ) {
+		$config = osa_signupcoupon_config();
+		return $none( empty( $config['enabled'] ) ? 'disabled' : ( $config['amount'] > 0 ? 'unavailable' : 'no_amount' ) );
 	}
 
 	$existing = osa_signupcoupon_find_for( $email );
 	if ( $existing ) {
 		// Already has one. Hand back the live one; a dead one is not reissued,
 		// because the offer is for signing up and they already did.
-		return $existing['expired'] ? null : $existing;
+		return $existing['expired'] ? $none( 'already_issued' ) : array( 'coupon' => $existing, 'reason' => '' );
 	}
 	// The same mailbox under another spelling (me+2@, m.e@gmail.com) already
 	// took the offer.
@@ -164,14 +182,14 @@ function osa_signupcoupon_issue( $email ) {
 		'meta_query'  => array( array( 'key' => OSA_SIGNUP_COUPON_META_MAILBOX, 'value' => $mailbox ) ), // phpcs:ignore WordPress.DB.SlowDBQuery -- one lookup per new subscriber.
 	) );
 	if ( $taken ) {
-		return null;
+		return $none( 'already_issued' );
 	}
 
 	$config = osa_signupcoupon_config();
 	$code   = osa_signupcoupon_code();
 	if ( ! $code ) {
 		osa_signupcoupon_log( 'could not find a free coupon code for ' . $email );
-		return null;
+		return $none( 'failed' );
 	}
 
 	try {
@@ -198,19 +216,20 @@ function osa_signupcoupon_issue( $email ) {
 		$id = $coupon->save();
 	} catch ( \Throwable $e ) {
 		osa_signupcoupon_log( 'coupon creation failed for ' . $email . ': ' . get_class( $e ) . ' ' . $e->getMessage() );
-		return null;
+		return $none( 'failed' );
 	}
 
 	if ( ! $id ) {
 		osa_signupcoupon_log( 'coupon creation returned no id for ' . $email );
-		return null;
+		return $none( 'failed' );
 	}
 
 	update_post_meta( $id, OSA_SIGNUP_COUPON_META_EMAIL, $email );
 	update_post_meta( $id, OSA_SIGNUP_COUPON_META_MAILBOX, $mailbox );
 	update_post_meta( $id, OSA_SIGNUP_COUPON_META_ISSUED, time() );
 
-	return osa_signupcoupon_info( $code );
+	$info = osa_signupcoupon_info( $code );
+	return $info ? array( 'coupon' => $info, 'reason' => '' ) : $none( 'failed' );
 }
 
 /**
@@ -513,6 +532,13 @@ function osa_signupcoupon_run_cleanup( $dry_run = false ) {
  *    code enters its final 24 hours its owner hears about it — once.
  * ---------------------------------------------------------------------- */
 function osa_signupcoupon_schedule_reminder() {
+	// Part of the welcome: once the POS sends that, the POS reminds too.
+	if ( ! osa_pos_site_sends( 'welcome' ) ) {
+		if ( wp_next_scheduled( 'osa_signupcoupon_reminder' ) ) {
+			wp_clear_scheduled_hook( 'osa_signupcoupon_reminder' );
+		}
+		return;
+	}
 	if ( ! wp_next_scheduled( 'osa_signupcoupon_reminder' ) ) {
 		wp_schedule_event( time() + 2 * HOUR_IN_SECONDS, 'daily', 'osa_signupcoupon_reminder' );
 	}
@@ -530,7 +556,7 @@ function osa_signupcoupon_schedule_reminder() {
  */
 function osa_signupcoupon_run_reminder( $dry_run = false ) {
 	$out = array();
-	if ( ! osa_signupcoupon_enabled() ) {
+	if ( ! osa_signupcoupon_enabled() || ! osa_pos_site_sends( 'welcome' ) ) {
 		return $out;
 	}
 

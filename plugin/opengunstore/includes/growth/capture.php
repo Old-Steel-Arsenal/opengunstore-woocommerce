@@ -2,7 +2,9 @@
 /**
  * Growth — Capture module
  *
- * Branded email capture -> FluentCRM (Newsletter list + interest tag). Cache-safe
+ * Branded email capture -> FluentCRM (Newsletter list + interest tag) and the POS
+ * (contact.subscribed / alert.requested events); without FluentCRM, the POS only
+ * (osa_capture_to_pos()). Cache-safe
  * (honeypot, not a page-cached nonce). Three surfaces share one AJAX endpoint,
  * one stylesheet, and one delegated submit handler (`.osa-cap-form`):
  *   1. Scroll-triggered dismissible slide-in (mobile = bottom bar)  [src=slidein]
@@ -57,7 +59,7 @@ function osa_capture_handle() {
 
 	osa_capture_guard();
 
-	if ( ! function_exists( 'FluentCrmApi' ) ) { wp_send_json_error( array( 'msg' => 'Signup temporarily unavailable — please try later.' ), 500 ); }
+	$crm = function_exists( 'FluentCrmApi' );
 
 	$src     = isset( $_POST['src'] ) ? sanitize_text_field( wp_unslash( $_POST['src'] ) ) : 'site';
 	$product = isset( $_POST['product'] ) ? sanitize_text_field( wp_unslash( $_POST['product'] ) ) : '';
@@ -71,16 +73,24 @@ function osa_capture_handle() {
 
 	// Detect first-time subscribers (checked BEFORE createOrUpdate) so only they
 	// get the welcome email — existing/returning contacts don't get re-welcomed.
-	$is_new = ! FluentCrmApi( 'contacts' )->getContact( $email );
+	// Without FluentCRM: an address not seen here today (osa_capture_first_seen()).
+	$is_new = $crm ? ! FluentCrmApi( 'contacts' )->getContact( $email ) : osa_capture_first_seen( $email );
 	// Each new address costs a welcome email: a whole-site ceiling bounds what a
 	// run of submissions from many connections can send.
 	if ( $is_new && \FflCore\RateLimit::hit( 'capture_new', 'site', HOUR_IN_SECONDS ) > OSA_CAPTURE_NEW_PER_HOUR ) {
+		if ( ! $crm ) {
+			osa_capture_forget_seen( $email ); // refused: still new on the next try, as a contact never created is
+		}
 		wp_send_json_error( array( 'msg' => 'Signup temporarily unavailable — please try later.' ), 429 );
 	}
 
 	$source  = ( $is_oos && $product ) ? 'Back-in-stock: ' . $product : 'New Arrivals capture (' . $src . ')';
 	if ( $hub ) {
 		$source = 'Model alert: ' . $hub['slug'];
+	}
+	if ( ! $crm ) {
+		osa_capture_to_pos( $email, $src, $source, $is_new, $hub, $product, $pid, $purl );
+		return;
 	}
 	$contact = FluentCrmApi( 'contacts' )->createOrUpdate( array(
 		'email'  => $email,
@@ -92,8 +102,9 @@ function osa_capture_handle() {
 	$list = \FluentCrm\App\Models\Lists::where( 'slug', 'newsletter' )->first();
 	if ( $list ) { $contact->attachLists( array( $list->id ) ); }
 
-	// First-time subscriber → queue a one-time welcome email (WP-Cron, ~1 min out).
-	if ( $is_new && ! wp_next_scheduled( 'osa_capture_welcome', array( $email ) ) ) {
+	// First-time subscriber → queue a one-time welcome email (WP-Cron, ~1 min out),
+	// unless the store has the POS send it.
+	if ( $is_new && osa_pos_site_sends( 'welcome' ) && ! wp_next_scheduled( 'osa_capture_welcome', array( $email ) ) ) {
 		wp_schedule_single_event( time() + 45, 'osa_capture_welcome', array( $email ) );
 	}
 
@@ -107,7 +118,9 @@ function osa_capture_handle() {
 	// Model alert: tagged for the hub only. Deliberately NOT given `new-arrivals`
 	// — that tag is the full-digest audience, and these people asked about one
 	// model. The manual new-arrivals send mails them when a match is listed.
+	// Asking for an alert is subscribing (owner decision): the POS hears both.
 	if ( $hub ) {
+		osa_capture_emit_subscribed( $email, $source, array( osa_ma_tag_slug( $hub['slug'] ) ) );
 		$fresh = osa_ma_tag_contact( $contact, $hub );
 		// A returning subscriber adding a second alert is still a conversion.
 		if ( $is_new || $fresh ) {
@@ -153,12 +166,60 @@ function osa_capture_handle() {
 }
 
 /**
+ * A submission on a site without FluentCRM: the POS gets the same events, and
+ * sends the welcome itself. The site cannot tell whether the POS will send a
+ * code (the POS decides who is new), so no message promises one. Sends the JSON
+ * response; an event that could not be queued is an error, never a "you're on
+ * the list" for an address that went nowhere.
+ *
+ * @param array|null $hub The model-alert hub, or null.
+ */
+function osa_capture_to_pos( $email, $src, $source, $is_new, $hub, $product, $pid, $purl ) {
+	$tags = $hub ? array( osa_ma_tag_slug( $hub['slug'] ) ) : array( ( 'oos' === $src ) ? 'back-in-stock' : 'new-arrivals' );
+	if ( ! osa_capture_emit_subscribed( $email, $source, $tags ) ) {
+		if ( $is_new ) {
+			osa_capture_forget_seen( $email );
+		}
+		wp_send_json_error( array( 'msg' => 'Signup temporarily unavailable — please try later.' ), 503 );
+	}
+	if ( $is_new ) {
+		osa_capture_send_ga4_signup( $src );
+	}
+	if ( $hub ) {
+		osa_ma_emit_alert( $email, $hub );
+		wp_send_json_success( array( 'msg' => sprintf( "You're on the list — we'll email you when we list more %s.", $hub['label'] ) ) );
+	}
+	if ( 'oos' === $src ) {
+		if ( $product ) {
+			osa_capture_emit_back_in_stock( $email, $product, $pid, $purl );
+		}
+		wp_send_json_success( array( 'msg' => "You're on the list — we'll alert you the moment a comparable piece lands." ) );
+	}
+	wp_send_json_success( array( 'msg' => "You're on the list — first look at new arrivals is on its way." ) );
+}
+
+/**
+ * Without FluentCRM, "new" is an address this site has not seen today. Bounded:
+ * one rate-limit row per address and day (a hash, never the address), which
+ * WordPress's transient cleanup removes. Only the hourly ceiling on new
+ * addresses and the GA4 signup event read it; the POS decides who gets a welcome.
+ */
+function osa_capture_first_seen( $email ) {
+	return 1 === \FflCore\RateLimit::hit( 'capture_seen', strtolower( (string) $email ), DAY_IN_SECONDS );
+}
+
+/** Undo osa_capture_first_seen() for a submission that was refused. */
+function osa_capture_forget_seen( $email ) {
+	\FflCore\RateLimit::undo( 'capture_seen', strtolower( (string) $email ), DAY_IN_SECONDS );
+}
+
+/**
  * Dual-report a successful subscription to the POS, after FluentCRM took it.
  * Every successful submit reports (not only the first): the POS dedupes by state.
  * `$source` is the exact string FluentCRM got; `$tags` the slugs just attached.
  */
 function osa_capture_emit_subscribed( $email, $source, array $tags ) {
-	osa_pos_emit( 'contact.subscribed', osa_pos_subscribed_payload( array(
+	return osa_pos_emit( 'contact.subscribed', osa_pos_subscribed_payload( array(
 		'email'    => $email,
 		'source'   => $source,
 		'tags'     => $tags,
@@ -194,7 +255,8 @@ function osa_capture_emit_back_in_stock( $email, $name, $pid, $purl ) {
  * (it is gated on the same $is_new) is how you manufacture a support ticket.
  */
 function osa_capture_success_msg( $is_new, $fallback ) {
-	if ( ! $is_new || ! function_exists( 'osa_signupcoupon_enabled' ) || ! osa_signupcoupon_enabled() ) {
+	// Nor when the POS sends the welcome: it decides who is new and who gets a code.
+	if ( ! $is_new || ! osa_pos_site_sends( 'welcome' ) || ! function_exists( 'osa_signupcoupon_enabled' ) || ! osa_signupcoupon_enabled() ) {
 		return $fallback;
 	}
 	$config = osa_signupcoupon_config();
@@ -301,7 +363,8 @@ function osa_capture_find_tag( $slug ) {
  * (those triggers are Pro/FluentCampaign), so we send it ourselves.
  * ------------------------------------------------------------------ */
 function osa_capture_send_welcome( $email ) {
-	if ( ! function_exists( 'FluentCrmApi' ) || ! is_email( $email ) ) { return; }
+	// Also stops a welcome queued before the store switched it to the POS.
+	if ( ! osa_pos_site_sends( 'welcome' ) || ! is_email( $email ) ) { return; }
 	$contact = FluentCrmApi( 'contacts' )->getContact( $email );
 	if ( ! $contact ) { return; }
 	if ( in_array( $contact->status, array( 'unsubscribed', 'bounced', 'complained', 'spammed' ), true ) ) { return; }

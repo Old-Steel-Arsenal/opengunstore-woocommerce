@@ -5,19 +5,26 @@
  * The marketing CRM is moving into the POS. Until FluentCRM is switched off the
  * site "reports twice": every FluentCRM write the site already does stays exactly
  * as it was, and the same fact is also handed to ffl-core's website -> POS event
- * queue (\FflCore\Pos\Events). This module is only the hand-off: a guarded emit
- * and two pure payload builders. It changes nothing a visitor can see and sends
- * nothing itself (emit() only enqueues; the HTTP happens in an Action Scheduler job).
+ * queue (\FflCore\Pos\Events). Once FluentCRM is gone the events are all there
+ * is. This module is only the hand-off: a guarded emit, four pure payload
+ * builders, and the switch that says which emails the POS sends instead of the
+ * site. It changes nothing a visitor can see and sends nothing itself (emit()
+ * only enqueues; the HTTP happens in an Action Scheduler job).
  *
- * ffl-core absent, too old (no Events class) or not connected to a POS = the call
- * returns false and the request carries on. The class is probed with class_exists
- * and the type strings are literals, so no ffl-core file is loaded and no ffl-core
+ * Neither the emit nor the listeners depend on a module's switch:
+ * the plugin loads this file at every boot and registers the listeners whenever
+ * FluentCRM is there (Plugin::boot_pos_reports()). The emit needs the POS connection only. ffl-core
+ * absent, too old (no Events class) or not connected to a POS = the call returns
+ * false and the request carries on. The class is probed with class_exists and the
+ * type strings are literals, so no ffl-core file is loaded and no ffl-core
  * constant is required.
  *
  * Callers: capture.php (contact.subscribed, alert.requested back_in_stock),
- * modelalerts' branch of the same AJAX handler (alert.requested model), and the
- * Fluent Forms listener at the end of this file (contact.subscribed for every
- * sign-up a Fluent Forms -> FluentCRM feed puts on the list).
+ * modelalerts' branch of the same AJAX handler (contact.subscribed and
+ * alert.requested model), newarrivals.php (product.listed), and the two FluentCRM
+ * listeners at the end of this file: Fluent Forms sign-ups (contact.subscribed for
+ * every sign-up a Fluent Forms -> FluentCRM feed puts on the list) and contacts
+ * FluentCRM stops mailing (contact.unsubscribed).
  *
  * Function prefix: osa_pos_*.
  */
@@ -27,12 +34,12 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Queue one event for the POS. Never throws, never blocks the caller's request.
  *
- * @param string              $type 'contact.subscribed' | 'alert.requested'.
+ * @param string              $type 'contact.subscribed' | 'contact.unsubscribed' | 'alert.requested' | 'product.listed'.
  * @param array<string,mixed> $data Payload from the builders below; empty = nothing to say.
  * @return bool True only when ffl-core queued it.
  */
 function osa_pos_emit( $type, array $data ) {
-	if ( ! $data || ! class_exists( '\FflCore\Pos\Events' ) || ! \FflCore\Plugin::runs( 'crm_buyers' ) ) {
+	if ( ! $data || ! class_exists( '\FflCore\Pos\Events' ) ) {
 		return false;
 	}
 	try {
@@ -40,6 +47,37 @@ function osa_pos_emit( $type, array $data ) {
 	} catch ( \Throwable $e ) {
 		return false;
 	}
+}
+
+/**
+ * The emails the POS can send instead of the site. An email listed here that the
+ * store switched to the POS is not sent, nor scheduled, by the site. Reviews and
+ * back-in-stock need no switch of their own: their modules only send, so
+ * switching the module off hands them over.
+ */
+const OSA_POS_SENDS = array(
+	'welcome'      => 'ffl_core_pos_sends_welcome',      // the welcome email and the coupon's last-day reminder
+	'new_arrivals' => 'ffl_core_pos_sends_new_arrivals', // the digest, model-alert versions included
+);
+
+/**
+ * Does the site send this email itself? Not once the store has switched it to
+ * the POS, and never without FluentCRM: its suppression list is the only one the
+ * site can read, so without it the site cannot tell who must not be mailed. A
+ * switch counts only while a POS is connected: with none, nobody else would send.
+ *
+ * @param string $email A key of OSA_POS_SENDS.
+ */
+function osa_pos_site_sends( $email ) {
+	if ( ! function_exists( 'FluentCrmApi' ) || ! isset( OSA_POS_SENDS[ $email ] ) ) {
+		return false;
+	}
+	return ! get_option( OSA_POS_SENDS[ $email ], false ) || ! osa_pos_connected();
+}
+
+/** Is the shop connected to a POS? False when ffl-core's connection class is not there. */
+function osa_pos_connected() {
+	return class_exists( '\FflCore\Pos\Connection' ) && \FflCore\Pos\Connection::configured();
 }
 
 /** Trim + cut to $max characters (multibyte-safe where mbstring exists). */
@@ -102,6 +140,48 @@ function osa_pos_subscribed_payload( array $in ) {
 			'tags'       => osa_pos_slugs( isset( $in['tags'] ) ? $in['tags'] : array(), 60 ),
 			// The POS tags these interest-<slug>; 50 keeps that inside its 60-character slug.
 			'interests'  => osa_pos_slugs( isset( $in['interests'] ) ? $in['interests'] : array(), 50 ),
+		)
+	);
+}
+
+/**
+ * Payload of `contact.unsubscribed`.
+ *
+ * @param array $in email, status (FluentCRM's: unsubscribed, bounced, complained or
+ *                  spammed, which the POS knows as complained), reason.
+ * @return array<string,mixed> empty when there is no email or the contact is still mailable.
+ */
+function osa_pos_unsubscribed_payload( array $in ) {
+	$email  = strtolower( trim( isset( $in['email'] ) ? (string) $in['email'] : '' ) );
+	$status = isset( $in['status'] ) ? (string) $in['status'] : '';
+	$status = 'spammed' === $status ? 'complained' : $status;
+	if ( '' === $email || ! in_array( $status, array( 'unsubscribed', 'bounced', 'complained' ), true ) ) {
+		return array();
+	}
+	return osa_pos_compact(
+		array(
+			'email'  => $email,
+			'status' => $status,
+			'reason' => osa_pos_clip( isset( $in['reason'] ) && is_scalar( $in['reason'] ) ? $in['reason'] : '', 140 ),
+		)
+	);
+}
+
+/**
+ * Payload of `product.listed`. Only what exists the moment a product is
+ * published: WooCommerce writes the rest of its data afterwards.
+ *
+ * @return array<string,mixed> empty without a product id.
+ */
+function osa_pos_listed_payload( $product_id, $sku ) {
+	$product_id = max( 0, (int) $product_id );
+	if ( ! $product_id ) {
+		return array();
+	}
+	return osa_pos_compact(
+		array(
+			'product_id' => $product_id,
+			'sku'        => osa_pos_clip( is_scalar( $sku ) ? $sku : '', 140 ),
 		)
 	);
 }
@@ -211,8 +291,103 @@ function osa_pos_interest_slugs( $value ) {
 	return $out;
 }
 
-/** The hooks. Plugin::boot() calls this while the module runs. */
+/*
+ * Contacts FluentCRM stops mailing: unsubscribed (the link in an email, the
+ * List-Unsubscribe header, an admin), bounced or complained (the mail service's
+ * webhook), or imported that way. Without this the POS keeps mailing them.
+ *
+ * FluentCRM fires its status actions the moment the status is saved and writes
+ * the reason (contact meta) a few lines later, so the listener only takes note
+ * and the report goes out at `shutdown`, when the reason is there. One report
+ * per contact and request, for the status the request ended on.
+ *
+ * lazy: a bounce or complaint for an address FluentCRM has no contact for is
+ * stored without any action firing (ExternalPages::recordUnsubscribe ->
+ * Subscriber::store), so it goes unreported; closing that needs the POS to take
+ * the mail service's webhook itself.
+ */
+
+/** FluentCRM's statuses that mean "do not mail". */
+const OSA_POS_SUPPRESSED = array( 'unsubscribed', 'bounced', 'complained', 'spammed' );
+
+/**
+ * Take note of a contact FluentCRM just created or moved to another status.
+ * Never throws into FluentCRM; sends nothing itself.
+ *
+ * @param object $subscriber FluentCRM Subscriber, after the status was saved.
+ */
+function osa_pos_contact_status( $subscriber ) {
+	try {
+		$email = is_object( $subscriber ) ? strtolower( trim( (string) $subscriber->email ) ) : '';
+		if ( '' === $email ) {
+			return;
+		}
+		if ( in_array( (string) $subscriber->status, OSA_POS_SUPPRESSED, true ) ) {
+			$GLOBALS['osa_pos_suppressed'][ $email ] = array( (int) $subscriber->id, (string) $subscriber->status );
+		} else {
+			unset( $GLOBALS['osa_pos_suppressed'][ $email ] ); // mailable again before the request ended: nothing to report
+		}
+	} catch ( \Throwable $e ) {
+		error_log( 'osa-growth: contact status change not noted for the POS: ' . get_class( $e ) );
+	}
+}
+
+/**
+ * The contacts an import created. A silent import fires no per-contact action.
+ *
+ * @param mixed $subscribers FluentCRM Subscriber models; the model itself when the
+ *                           import created exactly one (do_action() unwraps a
+ *                           one-element array that holds an object).
+ */
+function osa_pos_contacts_imported( $subscribers ) {
+	if ( is_object( $subscribers ) && ! empty( $subscribers->email ) ) {
+		$subscribers = array( $subscribers );
+	}
+	if ( is_iterable( $subscribers ) ) {
+		foreach ( $subscribers as $subscriber ) {
+			osa_pos_contact_status( $subscriber );
+		}
+	}
+}
+
+/** Report the contacts noted above, each with the reason FluentCRM stored. Runs at `shutdown`; never throws. */
+function osa_pos_report_suppressed() {
+	$noted                         = isset( $GLOBALS['osa_pos_suppressed'] ) ? (array) $GLOBALS['osa_pos_suppressed'] : array();
+	$GLOBALS['osa_pos_suppressed'] = array();
+	foreach ( $noted as $email => $contact ) {
+		try {
+			list( $id, $status ) = $contact;
+			// Where FluentCRM keeps it: the visitor's answer for an unsubscribe, the mail service's diagnostic otherwise.
+			$key = 'unsubscribed' === $status ? 'unsubscribe_reason' : 'reason';
+			osa_pos_emit(
+				'contact.unsubscribed',
+				osa_pos_unsubscribed_payload(
+					array(
+						'email'  => $email,
+						'status' => $status,
+						'reason' => $id && function_exists( 'fluentcrm_get_subscriber_meta' ) ? fluentcrm_get_subscriber_meta( $id, $key, '' ) : '',
+					)
+				)
+			);
+		} catch ( \Throwable $e ) {
+			error_log( 'osa-growth: unsubscribe not reported to the POS: ' . get_class( $e ) );
+		}
+	}
+}
+
+/** The hooks. Plugin::boot_pos_reports() calls this whenever FluentCRM is there, whatever the modules' switches. */
 function osa_pos_register() {
 	add_action( 'fluent_crm/contact_added_by_fluentform', 'osa_pos_fluentform_signup', 20, 4 );
 	add_action( 'fluent_crm/contact_updated_by_fluentform', 'osa_pos_fluentform_signup', 20, 4 );
+
+	// A status change fires both of FluentCRM's actions; listening to both costs
+	// nothing (one note per contact) and survives a version that fires only one.
+	add_action( 'fluent_crm/subscriber_status_changed', 'osa_pos_contact_status', 20, 1 );
+	foreach ( OSA_POS_SUPPRESSED as $status ) {
+		add_action( 'fluentcrm_subscriber_status_to_' . $status, 'osa_pos_contact_status', 20, 1 );
+	}
+	// A contact created already suppressed changes no status, so fires neither.
+	add_action( 'fluent_crm/contact_created', 'osa_pos_contact_status', 20, 1 );
+	add_action( 'fluentcrm_contacts_imported_bulk', 'osa_pos_contacts_imported', 20, 1 );
+	add_action( 'shutdown', 'osa_pos_report_suppressed' );
 }

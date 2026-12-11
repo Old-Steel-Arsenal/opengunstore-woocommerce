@@ -1,8 +1,8 @@
 <?php
 /**
  * Website → POS events: the one way the shop tells the POS what visitors did
- * (subscribed, asked to be alerted, progressed through checkout), so the POS can
- * send the marketing email from one place.
+ * (subscribed, unsubscribed, asked to be alerted, progressed through checkout)
+ * and what it listed, so the POS can send the marketing email from one place.
  *
  * @package FflCore
  */
@@ -33,15 +33,46 @@ defined( 'ABSPATH' ) || exit;
  * - One event per request today (lazy: the array shape is the batch contract; the
  *   shop sends a single element until volume justifies batching).
  *
+ * TYPES. `contact.unsubscribed`: a contact stopped being mailable on the shop's
+ * side (asked to be taken off, bounced, or complained). Its `data`:
+ *
+ *   { "email": "pat@example.com", "status": "unsubscribed", "reason": "Too many emails" }
+ *
+ * - `email` is lower-cased and always present.
+ * - `status` is one of `unsubscribed`, `bounced`, `complained`.
+ * - `reason` is optional free text, 140 characters at most: what the reader
+ *   answered when unsubscribing, or the mail service's diagnostic for a bounce
+ *   or complaint. The key is absent when the shop has none.
+ *
+ * `contact.subscribed` from a model-alert form ("tell me when the next <model>
+ * lists"): asking for an alert is subscribing. `source` is "Model alert: <hub
+ * slug>", `tags` is [ "model-alert-<hub slug>" ], and an `alert.requested` with
+ * kind `model` for the same address follows it.
+ *
+ * `product.listed`: a product was published on the shop and is not a drop-ship
+ * listing at that moment (the shop's own new-arrivals rule). Its `data`:
+ *
+ *   { "product_id": 123, "sku": "ABC::SN1" }
+ *
+ * - Sent once per publish (a product unpublished and published again is sent
+ *   again). Nothing else: the hook fires before WooCommerce has written the
+ *   product's attributes and meta, so `sku` is absent when it was not written
+ *   yet, and a listing marked drop-ship a moment later is still sent. Read the
+ *   product through GET ffl-core/v1/digest-cards (class-marketing-route.php):
+ *   its `state` says whether it is still worth announcing.
+ *
  * RESPONSE. The method's `message` is:
  *
  *   { "accepted": [ "<id>", … ], "rejected": [ { "id": "<id>", "reason": "<short code>" }, … ] }
  *
  * - id in `accepted` → done.
- * - id in `rejected` → the POS will never take it (unknown type, invalid data):
- *   logged once (id, type, reason; never data) and dropped, no retry. `reason` is
- *   a short machine code and must not echo event data; the shop keeps only
- *   [a-z0-9_] of it (40 characters at most) before logging, as a second guard.
+ * - id in `rejected` → the POS will never take it (invalid data): logged once
+ *   (id, type, reason; never data) and dropped, no retry. `reason` is a short
+ *   machine code and must not echo event data; the shop keeps only [a-z0-9_] of
+ *   it (40 characters at most) before logging, as a second guard.
+ * - rejected with `unknown_type` → retried like an unanswered event: a POS one
+ *   release behind does not know a type the shop already sends, and dropping
+ *   an unsubscribe for that would keep the reader on the list.
  * - id in neither (or any HTTP error, timeout, malformed body) → retried.
  *
  * DELIVERY. emit() only enqueues an Action Scheduler async action (no HTTP in the
@@ -73,9 +104,14 @@ final class Events {
 	public const METHOD  = 'ffl_woo_sync.woocommerce.client_api.web_events';
 	public const TIMEOUT = 15;
 
-	public const CONTACT_SUBSCRIBED = 'contact.subscribed';
-	public const ALERT_REQUESTED    = 'alert.requested';
-	public const CHECKOUT_UPDATED   = 'checkout.updated';
+	public const CONTACT_SUBSCRIBED   = 'contact.subscribed';
+	public const CONTACT_UNSUBSCRIBED = 'contact.unsubscribed';
+	public const ALERT_REQUESTED      = 'alert.requested';
+	public const CHECKOUT_UPDATED     = 'checkout.updated';
+	public const PRODUCT_LISTED       = 'product.listed';
+
+	/** The rejection reason of a POS that does not know the event's type yet. */
+	private const NOT_YET = 'unknown_type';
 
 	/** Seconds to wait before retry N (0-based): 1m, 5m, 30m, 2h, 12h, 1d, 1d. */
 	public const BACKOFF = array( 60, 300, 1800, 7200, 43200, 86400, 86400 );
@@ -128,6 +164,7 @@ final class Events {
 		$type         = (string) ( $event['type'] ?? '' );
 		$retry_args   = array( $event, $attempt + 1 );
 		$prescheduled = false;
+		$why          = null;
 
 		if ( $attempt < count( self::BACKOFF ) ) {
 			try {
@@ -152,13 +189,17 @@ final class Events {
 				}
 				foreach ( (array) ( $result['rejected'] ?? array() ) as $row ) {
 					if ( is_array( $row ) && $id === (string) ( $row['id'] ?? '' ) ) {
+						if ( self::NOT_YET === self::reason_code( $row['reason'] ?? null ) ) {
+							$why = self::NOT_YET;
+							break; // the pre-scheduled retry stays (see RESPONSE above)
+						}
 						// Id, type and a sanitized reason only: `data` holds the visitor's email.
 						error_log( sprintf( 'ffl-core: POS event %s (%s) rejected by the POS: %s', $id, $type, self::reason_code( $row['reason'] ?? null ) ) );
 						self::settle( $prescheduled, $retry_args, $id, $type );
 						return;
 					}
 				}
-				$why = 'not_acknowledged';
+				$why = $why ?? 'not_acknowledged';
 			} else {
 				$why = is_wp_error( $result ) ? (string) $result->get_error_code() : 'unexpected_response';
 			}

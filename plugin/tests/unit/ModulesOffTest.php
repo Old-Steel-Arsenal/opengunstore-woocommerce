@@ -41,6 +41,13 @@ final class ModulesOffTest extends TestCase {
 	private const RUNNER   = __DIR__ . '/../boot-hooks.php';
 	private const BASELINE = __DIR__ . '/../fixtures/boot-hooks-baseline.json';
 
+	/**
+	 * The listeners that report FluentCRM's unsubscribes to the POS belong to no
+	 * module (no switch stops them), and register only while FluentCRM is there
+	 * and the companion plugin is not.
+	 */
+	private const POS_REPORTS = 'includes/growth/pos-events.php';
+
 	/** @return array<string,array{0:string,1:array<int,string>}> */
 	public static function cases(): array {
 		$cases = array();
@@ -82,19 +89,41 @@ final class ModulesOffTest extends TestCase {
 	/**
 	 * Without FluentCRM (or Cart Abandonment Recovery) the modules that need it
 	 * register nothing even while switched on; everything else is the baseline.
+	 * The signup forms and the new-arrivals queue need FluentCRM or a POS
+	 * connection: with neither, they register nothing either.
 	 */
 	#[DataProvider( 'contexts' )]
 	public function test_a_module_whose_plugin_is_missing_registers_nothing( string $context ): void {
-		$needy    = array_keys( Plugin::NEEDS );
+		$needy = array_merge( array_keys( Plugin::NEEDS ), Plugin::NEEDS_CRM_OR_POS );
+		$this->assertSame( self::lines( self::without( $context, $needy ) ), self::lines( self::boot( $context, array(), array( '--bare' ) ) ) );
+		$this->assertContains( 'ga4', array_map( static fn( array $r ) => ModuleMap::of( $r['by'] ), self::without( $context, $needy ) ), 'GA4 needs nothing and still runs.' );
+	}
+
+	/**
+	 * Without FluentCRM but connected to a POS, the signup forms and the
+	 * new-arrivals queue register exactly what they do with FluentCRM: what they
+	 * collect goes to the POS, and what they would send is held back inside.
+	 */
+	#[DataProvider( 'contexts' )]
+	public function test_without_fluentcrm_a_pos_connection_runs_the_forms_and_the_queue( string $context ): void {
+		$this->assertSame( self::lines( self::without( $context, array_keys( Plugin::NEEDS ) ) ), self::lines( self::boot( $context, array(), array( '--bare', '--pos' ) ) ) );
+	}
+
+	/**
+	 * The baseline without these modules' hooks, as a boot without FluentCRM
+	 * registers it: the POS customers route stays up while its module is blocked
+	 * (it answers 503), registered right after the marketing steps.
+	 *
+	 * @param array<int,string> $blocked
+	 * @return array<int,array<string,mixed>>
+	 */
+	private static function without( string $context, array $blocked ): array {
 		$expected = array_values(
-			array_filter( self::baseline()[ $context ], static fn( array $row ) => ! in_array( ModuleMap::of( $row['by'] ), $needy, true ) )
+			array_filter( self::baseline()[ $context ], static fn( array $row ) => ! in_array( ModuleMap::of( $row['by'] ), $blocked, true ) && self::POS_REPORTS !== $row['by'] )
 		);
-		// The POS customers route stays up while its module is blocked (it answers
-		// 503), registered right after the marketing steps.
-		$first = (int) array_search( 'rest_api_init', array_column( $expected, 'hook' ), true );
+		$first    = (int) array_search( 'rest_api_init', array_column( $expected, 'hook' ), true );
 		array_splice( $expected, $first, 0, array( array( 'hook' => 'rest_api_init', 'kind' => 'action', 'priority' => 10, 'args' => 1, 'callback' => 'osa_poscust_register_route', 'by' => 'includes/class-ffl-core-plugin.php' ) ) );
-		$this->assertSame( self::lines( $expected ), self::lines( self::boot( $context, array(), array( '--bare' ) ) ) );
-		$this->assertContains( 'ga4', array_map( static fn( array $r ) => ModuleMap::of( $r['by'] ), $expected ), 'GA4 needs nothing and still runs.' );
+		return $expected;
 	}
 
 	/**
@@ -137,7 +166,7 @@ final class ModulesOffTest extends TestCase {
 	#[DataProvider( 'contexts' )]
 	public function test_nothing_of_the_marketing_modules_loads_while_the_companion_is_active( string $context ): void {
 		$expected = array_values(
-			array_filter( self::baseline()[ $context ], static fn( array $row ) => ! in_array( ModuleMap::of( $row['by'] ), Plugin::GROWTH, true ) )
+			array_filter( self::baseline()[ $context ], static fn( array $row ) => ! in_array( ModuleMap::of( $row['by'] ), Plugin::GROWTH, true ) && self::POS_REPORTS !== $row['by'] )
 		);
 		$this->assertSame( self::lines( $expected ), self::lines( self::boot( $context, array(), array( '--companion' ) ) ) );
 	}
@@ -205,7 +234,7 @@ final class ModulesOffTest extends TestCase {
 	 * Boot in a fresh process and return what it registered.
 	 *
 	 * @param array<int,string> $off
-	 * @param array<int,string> $flags boot-hooks.php flags: --bare, --companion, --no-wc.
+	 * @param array<int,string> $flags boot-hooks.php flags: --bare, --companion, --no-wc, --pos.
 	 * @return array<int,array<string,mixed>>
 	 */
 	private static function boot( string $context, array $off, array $flags = array() ): array {
