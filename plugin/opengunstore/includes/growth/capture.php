@@ -255,7 +255,8 @@ function osa_capture_emit_back_in_stock( $email, $name, $pid, $purl ) {
  * (it is gated on the same $is_new) is how you manufacture a support ticket.
  */
 function osa_capture_success_msg( $is_new, $fallback ) {
-	if ( ! $is_new || ! function_exists( 'osa_signupcoupon_enabled' ) || ! osa_signupcoupon_enabled() ) {
+	// Nor when the POS sends the welcome: it decides who is new and who gets a code.
+	if ( ! $is_new || ! osa_pos_site_sends( 'welcome' ) || ! function_exists( 'osa_signupcoupon_enabled' ) || ! osa_signupcoupon_enabled() ) {
 		return $fallback;
 	}
 	$config = osa_signupcoupon_config();

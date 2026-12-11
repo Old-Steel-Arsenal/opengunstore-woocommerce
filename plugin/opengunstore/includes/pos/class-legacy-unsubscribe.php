@@ -11,6 +11,12 @@
  *
  *   <POS base URL>/unsubscribe?legacy=<hash>
  *
+ * A "manage subscription" link (route=manage_subscription, same hash) goes to
+ * the same page: the POS has no preferences page, and leaving the list is what
+ * such a link was for. A mail client's one-click unsubscribe is a POST to the
+ * unsubscribe link; it is redirected with 307, so it arrives at the POS as the
+ * POST that takes the reader off the list.
+ *
  * There is no switch. While FluentCRM is active it answers its own links and
  * this does nothing; the moment it is gone, this takes over.
  *
@@ -26,6 +32,21 @@ defined( 'ABSPATH' ) || exit;
 require_once __DIR__ . '/class-connection.php';
 
 final class LegacyUnsubscribe {
+
+	/** FluentCRM's routes that end at the POS's unsubscribe page. */
+	private const ROUTES = array( 'unsubscribe', 'manage_subscription' );
+
+	/**
+	 * Pure. The redirect's status: 307 keeps a one-click unsubscribe a POST (a
+	 * 302 would turn it into a GET, which only shows the page); a link somebody
+	 * clicked, and anything on the manage-subscription route, is a plain 302.
+	 *
+	 * @param array<string,mixed> $query  The request's query arguments.
+	 * @param string              $method The request method.
+	 */
+	public static function status( array $query, string $method ): int {
+		return 'POST' === strtoupper( $method ) && 'unsubscribe' === ( $query['route'] ?? null ) ? 307 : 302;
+	}
 
 	/** FluentCRM's main file defines this while the plugin is active. */
 	private const FLUENTCRM = 'FLUENTCRM';
@@ -50,7 +71,7 @@ final class LegacyUnsubscribe {
 	 * @param string              $pos_base_url     The connected POS, '' when there is none.
 	 */
 	public static function target( array $query, bool $fluentcrm_active, string $pos_base_url ): string {
-		if ( $fluentcrm_active || ! isset( $query['fluentcrm'] ) || 'unsubscribe' !== ( $query['route'] ?? null ) ) {
+		if ( $fluentcrm_active || ! isset( $query['fluentcrm'] ) || ! in_array( $query['route'] ?? null, self::ROUTES, true ) ) {
 			return '';
 		}
 		$hash = $query['secure_hash'] ?? null;
@@ -89,7 +110,8 @@ final class LegacyUnsubscribe {
 			}
 		);
 		nocache_headers();
-		if ( wp_safe_redirect( $target, 302 ) ) {
+		$method = isset( $_SERVER['REQUEST_METHOD'] ) ? sanitize_key( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) : 'get';
+		if ( wp_safe_redirect( $target, self::status( $query, $method ) ) ) {
 			exit;
 		}
 	}

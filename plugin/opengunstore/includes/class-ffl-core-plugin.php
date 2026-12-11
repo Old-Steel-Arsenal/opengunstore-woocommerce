@@ -119,7 +119,9 @@ final class Plugin {
 		array( '', 'includes/class-signup-coupon.php', 'SignupCoupon' ),
 		array( '', 'includes/growth/class-doctor.php', 'Growth\\Doctor::register' ),
 		array( 'ga4', 'includes/growth/analytics.php', '\\osa_ga4_register' ),
-		array( 'crm_buyers', 'includes/growth/pos-events.php', '\\osa_pos_register' ),
+		// What FluentCRM stops mailing is reported to the POS whatever the modules'
+		// switches say: the POS must not keep mailing someone who unsubscribed.
+		array( '', '', 'Plugin::boot_pos_reports' ),
 		array( 'capture', 'includes/growth/capture.php', '\\osa_capture_register' ),
 		array( 'new_arrivals', 'includes/growth/modelalerts.php', '\\osa_ma_register' ),
 		array( 'reviews', 'includes/growth/reviews.php', '\\osa_review_register' ),
@@ -364,7 +366,10 @@ final class Plugin {
 				$missing[] = 'FluentCRM';
 			}
 		}
-		if ( in_array( $id, array( 'reviews', 'capture', 'back_in_stock', 'new_arrivals' ), true ) && '' === Growth\Brand::field( 'from' ) ) {
+		// The From address of what the site sends. Without FluentCRM the signup
+		// forms and the new-arrivals queue only report to the POS: nothing to send from.
+		$sends = defined( self::DETECT['FluentCRM'] ) ? array( 'reviews', 'capture', 'back_in_stock', 'new_arrivals' ) : array( 'reviews', 'back_in_stock' );
+		if ( in_array( $id, $sends, true ) && '' === Growth\Brand::field( 'from' ) ) {
 			$missing[] = 'From address';
 		}
 		if ( 'reviews' === $id && '' === Growth\Brand::field( 'review_url' ) ) {
@@ -497,6 +502,21 @@ final class Plugin {
 			add_action( 'admin_menu', 'osa_ga4_admin_menu', 11 );
 			add_action( 'admin_init', 'osa_ga4_register_settings' );
 			add_filter( 'option_page_capability_osa_ga4_group', 'osa_ga4_option_page_capability' );
+		}
+	}
+
+	/**
+	 * The hand-off to the POS (growth/pos-events.php): loaded for every module
+	 * that reports through it, and its FluentCRM listeners registered while
+	 * FluentCRM is there. Not while the companion growth plugin runs its own copy.
+	 */
+	private static function boot_pos_reports(): void {
+		if ( defined( self::COMPANION ) ) {
+			return;
+		}
+		require_once FFL_CORE_DIR . 'includes/growth/pos-events.php';
+		if ( defined( self::DETECT['FluentCRM'] ) ) {
+			\osa_pos_register();
 		}
 	}
 

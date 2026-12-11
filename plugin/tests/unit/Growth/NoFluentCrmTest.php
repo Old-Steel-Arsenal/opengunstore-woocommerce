@@ -48,7 +48,7 @@ final class NoFluentCrmTest extends TestCase {
 		$this->assertSame( '', $run['stderr'], 'no-fluentcrm.php wrote to stderr' );
 		$this->assertSame( 0, $run['exit'], "no-fluentcrm.php exited {$run['exit']}: {$run['stdout']}" );
 		// The count it was written with; fewer means a section stopped running.
-		$this->assertGreaterThanOrEqual( 72, count( $run['checks'] ) );
+		$this->assertGreaterThanOrEqual( 80, count( $run['checks'] ) );
 	}
 
 	/** @return array<string,array{0:array<string,mixed>}> */

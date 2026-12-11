@@ -32,6 +32,19 @@ final class LegacyUnsubscribeTest extends TestCase {
 		);
 	}
 
+	public function test_a_manage_subscription_link_goes_to_the_same_page(): void {
+		$this->assertSame( self::POS . '/unsubscribe?legacy=' . self::HASH, LegacyUnsubscribe::target( self::link( array( 'route' => 'manage_subscription' ) ), false, self::POS ) );
+	}
+
+	public function test_a_one_click_post_stays_a_post_and_a_clicked_link_is_a_plain_redirect(): void {
+		$this->assertSame( 307, LegacyUnsubscribe::status( self::link(), 'POST' ) );
+		$this->assertSame( 307, LegacyUnsubscribe::status( self::link(), 'post' ) );
+		$this->assertSame( 302, LegacyUnsubscribe::status( self::link(), 'GET' ) );
+		$this->assertSame( 302, LegacyUnsubscribe::status( self::link(), 'HEAD' ) );
+		// Nothing posts to the manage-subscription link to leave the list.
+		$this->assertSame( 302, LegacyUnsubscribe::status( self::link( array( 'route' => 'manage_subscription' ) ), 'POST' ) );
+	}
+
 	public function test_what_else_the_link_carries_is_left_behind(): void {
 		$query = self::link( array( 'ce_id' => '77', 'utm_source' => 'x', 'legacy' => 'other', 'redirect_to' => 'https://evil.example.net/' ) );
 		$this->assertSame( self::POS . '/unsubscribe?legacy=' . self::HASH, LegacyUnsubscribe::target( $query, false, self::POS ) );
@@ -65,7 +78,7 @@ final class LegacyUnsubscribeTest extends TestCase {
 			'an ordinary page'          => array( array() ),
 			'no fluentcrm argument'     => array( array_diff_key( $link, array( 'fluentcrm' => 1 ) ) ),
 			'no route'                  => array( array_diff_key( $link, array( 'route' => 1 ) ) ),
-			'another FluentCRM route'   => array( array_merge( $link, array( 'route' => 'manage_subscription' ) ) ),
+			'another FluentCRM route'   => array( array_merge( $link, array( 'route' => 'confirmation' ) ) ),
 			'the open pixel'            => array( array_merge( $link, array( 'route' => 'open' ) ) ),
 			'route in another case'     => array( array_merge( $link, array( 'route' => 'Unsubscribe' ) ) ),
 			'route as an array'         => array( array_merge( $link, array( 'route' => array( 'unsubscribe' ) ) ) ),

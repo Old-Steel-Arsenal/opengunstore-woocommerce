@@ -41,6 +41,7 @@
  * ffl-core/v1/digest-cards route returns. A store that switched this email to the
  * POS (osa_pos_site_sends()) keeps queueing and reporting; the site just never
  * sends the digest live or arms its timer. Preview and test copies still work.
+ * Nothing drains the queue then, so it keeps the latest OSA_NA_UNSENT_KEEP only.
  *
  * Function prefix: osa_na_* (no collision with the other modules).
  */
@@ -55,6 +56,9 @@ if ( ! defined( 'OSA_NA_MIN_GAP' ) ) {
 }
 if ( ! defined( 'OSA_NA_MAX_LISTED' ) ) {
 	define( 'OSA_NA_MAX_LISTED', 8 ); // products listed per email; the rest roll into "…and N more".
+}
+if ( ! defined( 'OSA_NA_UNSENT_KEEP' ) ) {
+	define( 'OSA_NA_UNSENT_KEEP', 50 ); // queue entries kept while the site does not send the digest (nothing drains it then).
 }
 if ( ! defined( 'OSA_NA_MAX_RECIPIENTS' ) ) {
 	define( 'OSA_NA_MAX_RECIPIENTS', 0 ); // per-run recipient cap; 0 = no cap (owner decision 2026-09-18). Set it in wp-config.php to re-arm one.
@@ -158,7 +162,10 @@ function osa_na_on_publish( $new_status, $old_status, $post ) {
 	if ( osa_na_is_drop_ship( $post->ID ) ) {
 		return;
 	}
-	osa_na_queue_add( $post->ID );
+	$queue = osa_na_queue_add( $post->ID );
+	if ( ! osa_pos_site_sends( 'new_arrivals' ) && count( $queue ) > OSA_NA_UNSENT_KEEP ) {
+		update_option( 'osa_na_queue', array_slice( $queue, -OSA_NA_UNSENT_KEEP ), false );
+	}
 	// Id and SKU only: the rest of the product is written after this hook, and a
 	// piece that turns out to be drop-ship is filtered out when its card is read.
 	osa_pos_emit( 'product.listed', osa_pos_listed_payload( $post->ID, get_post_meta( $post->ID, '_sku', true ) ) );

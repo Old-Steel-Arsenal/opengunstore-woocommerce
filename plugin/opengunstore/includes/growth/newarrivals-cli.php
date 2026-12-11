@@ -616,6 +616,9 @@ class OSA_NA_CLI {
 	 */
 	private function explain( $result ) {
 		switch ( $result['status'] ) {
+			case 'sent_by_pos':
+				WP_CLI::warning( 'The new arrivals email is sent by the POS — nothing was sent from here. `preview` and `test` still work.' );
+				break;
 			case 'dependencies_missing':
 				WP_CLI::error( 'WooCommerce or FluentCRM is not active — nothing to send with.' );
 				break;

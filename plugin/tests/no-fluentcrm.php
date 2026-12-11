@@ -31,6 +31,7 @@ eval( 'namespace Automattic\WooCommerce\Blocks\Integrations; interface Integrati
 eval( 'final class WooCommerce {}' );
 define( 'WEEK_IN_SECONDS', 604800 );
 define( 'OSA_CAPTURE_NEW_PER_HOUR', 3 );   // small, so the site-wide ceiling is reachable here
+define( 'OSA_NA_UNSENT_KEEP', 4 );        // small, so the cap on a queue nothing drains is reachable here
 define( 'OSA_NA_AUTO_SEND', true );        // the digest timer switched on: still never armed without FluentCRM
 
 /** The filters boot() registered, run as WordPress runs them (the coupon's terms arrive through one). */
@@ -473,6 +474,35 @@ try {
 }
 $_GET = array();
 check( 'old unsubscribe links go to the POS', $went, '302 https://pos.example.com/unsubscribe?legacy=0123456789abcdef0123456789abcdef__4821' );
+$nf_old_link = static function ( string $route, string $method ): string {
+	$_GET                      = array( 'fluentcrm' => '1', 'route' => $route, 'secure_hash' => '0123456789abcdef0123456789abcdef__4821' );
+	$_SERVER['REQUEST_METHOD'] = $method;
+	try {
+		\FflCore\Pos\LegacyUnsubscribe::maybe_redirect();
+		$went = 'stayed';
+	} catch ( RuntimeException $e ) {
+		$went = $e->getMessage();
+	}
+	$_GET = array();
+	unset( $_SERVER['REQUEST_METHOD'] );
+	return $went;
+};
+check( 'a one-click unsubscribe (POST) reaches the POS as a POST', $nf_old_link( 'unsubscribe', 'POST' ), '307 https://pos.example.com/unsubscribe?legacy=0123456789abcdef0123456789abcdef__4821' );
+check( 'old manage-subscription links go to the same page, never as a POST', array( $nf_old_link( 'manage_subscription', 'GET' ), $nf_old_link( 'manage_subscription', 'POST' ) ), array_fill( 0, 2, '302 https://pos.example.com/unsubscribe?legacy=0123456789abcdef0123456789abcdef__4821' ) );
+
+/* --- no From address: the site sends nothing without FluentCRM, so none is asked for --- */
+$nf_brand = $GLOBALS['__ffl_test_options']['ffl_core_growth_brand'];
+$GLOBALS['__ffl_test_options']['ffl_core_growth_brand'] = array();
+check( 'without FluentCRM the forms and the queue need no From address; what the site would send still does', array( \FflCore\Plugin::missing( 'capture' ), \FflCore\Plugin::missing( 'new_arrivals' ), \FflCore\Plugin::missing( 'back_in_stock' ) ), array( array(), array(), array( 'FluentCRM', 'From address' ) ) );
+$GLOBALS['__ffl_test_options']['ffl_core_growth_brand'] = $nf_brand;
+
+/* --- a queue nothing drains keeps its latest entries only --- */
+$nf_queue = osa_na_queue();
+foreach ( array( 511, 512, 513, 514 ) as $nf_id ) {
+	osa_na_on_publish( 'publish', 'draft', new WP_Post( $nf_id, 'product' ) );
+}
+check( 'new arrivals: while the site does not send the digest, the queue keeps its latest entries', array( $nf_queue, osa_na_queue(), count( nf_events() ) ), array( array( 501, 503 ), array( 511, 512, 513, 514 ), 4 ) );
+$GLOBALS['__ffl_test_options']['osa_na_queue'] = $nf_queue;
 
 /* =====================================================================
  * FluentCRM is there (its API from here on): the site keeps doing what it
@@ -510,8 +540,15 @@ check( 'with FluentCRM, not switched: the site queues its welcome', $GLOBALS['nf
 
 $GLOBALS['__ffl_test_options']['ffl_core_pos_sends_welcome'] = '1';
 $GLOBALS['nf_cron'] = array();
-check( 'with FluentCRM, welcome switched to the POS: still on the list, the same message', nf_submit( array( 'email' => 'ivy@example.com', 'src' => 'footer' ), '192.0.2.31' ), array( true, 0, "You're on the list — your $20 code is on its way to your inbox." ) );
+check( 'with FluentCRM, welcome switched to the POS: still on the list, no coupon promised (the POS decides who gets one)', nf_submit( array( 'email' => 'ivy@example.com', 'src' => 'footer' ), '192.0.2.31' ), array( true, 0, "You're on the list — first look at new arrivals is on its way." ) );
 check( 'with FluentCRM, welcome switched to the POS: no welcome queued, the subscription reported', array( $GLOBALS['nf_cron']['osa_capture_welcome'] ?? array(), array_column( nf_events(), 0 ) ), array( array(), array( 'contact.subscribed' ) ) );
+check( 'with FluentCRM, welcome switched to the POS: no coupon promised on a model alert either', nf_submit( array( 'email' => 'jo@example.com', 'src' => 'model_alert', 'hub' => 'sks' ), '192.0.2.32' ), array( true, 0, "You're on the list — we'll email you when we list more SKS Rifles." ) );
+nf_events();
+$nf_pos = $GLOBALS['__ffl_test_options']['ffl_core_dropship_pos'];
+$GLOBALS['__ffl_test_options']['ffl_core_dropship_pos'] = array();
+check( 'a switch counts only while a POS is connected: with none, the site sends again and Settings does not offer it', array( osa_pos_site_sends( 'welcome' ), array_key_exists( 'ffl_core_pos_sends_welcome', \FflCore\AdminRest::settings_payload()['values'] ) ), array( true, false ) );
+$GLOBALS['__ffl_test_options']['ffl_core_dropship_pos'] = $nf_pos;
+check( '...and with the POS back, the POS sends', osa_pos_site_sends( 'welcome' ), false );
 osa_capture_send_welcome( 'ivy@example.com' ); // one queued before the switch
 $GLOBALS['nf_cron']['osa_signupcoupon_reminder'] = array( array() );
 osa_signupcoupon_schedule_reminder();

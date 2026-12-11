@@ -11,8 +11,9 @@
  * site. It changes nothing a visitor can see and sends nothing itself (emit()
  * only enqueues; the HTTP happens in an Action Scheduler job).
  *
- * The emit depends on nothing but the POS connection: not on this module's own
- * switch (that one is about FluentCRM contacts) and not on FluentCRM. ffl-core
+ * Neither the emit nor the listeners depend on a module's switch:
+ * the plugin loads this file at every boot and registers the listeners whenever
+ * FluentCRM is there (Plugin::boot_pos_reports()). The emit needs the POS connection only. ffl-core
  * absent, too old (no Events class) or not connected to a POS = the call returns
  * false and the request carries on. The class is probed with class_exists and the
  * type strings are literals, so no ffl-core file is loaded and no ffl-core
@@ -62,12 +63,21 @@ const OSA_POS_SENDS = array(
 /**
  * Does the site send this email itself? Not once the store has switched it to
  * the POS, and never without FluentCRM: its suppression list is the only one the
- * site can read, so without it the site cannot tell who must not be mailed.
+ * site can read, so without it the site cannot tell who must not be mailed. A
+ * switch counts only while a POS is connected: with none, nobody else would send.
  *
  * @param string $email A key of OSA_POS_SENDS.
  */
 function osa_pos_site_sends( $email ) {
-	return function_exists( 'FluentCrmApi' ) && isset( OSA_POS_SENDS[ $email ] ) && ! get_option( OSA_POS_SENDS[ $email ], false );
+	if ( ! function_exists( 'FluentCrmApi' ) || ! isset( OSA_POS_SENDS[ $email ] ) ) {
+		return false;
+	}
+	return ! get_option( OSA_POS_SENDS[ $email ], false ) || ! osa_pos_connected();
+}
+
+/** Is the shop connected to a POS? False when ffl-core's connection class is not there. */
+function osa_pos_connected() {
+	return class_exists( '\FflCore\Pos\Connection' ) && \FflCore\Pos\Connection::configured();
 }
 
 /** Trim + cut to $max characters (multibyte-safe where mbstring exists). */
@@ -365,7 +375,7 @@ function osa_pos_report_suppressed() {
 	}
 }
 
-/** The hooks. Plugin::boot() calls this while the module runs. */
+/** The hooks. Plugin::boot_pos_reports() calls this whenever FluentCRM is there, whatever the modules' switches. */
 function osa_pos_register() {
 	add_action( 'fluent_crm/contact_added_by_fluentform', 'osa_pos_fluentform_signup', 20, 4 );
 	add_action( 'fluent_crm/contact_updated_by_fluentform', 'osa_pos_fluentform_signup', 20, 4 );
