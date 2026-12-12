@@ -1,7 +1,7 @@
 <?php
 /**
  * What the POS needs from the shop to send the marketing email itself: a new
- * subscriber's coupon, and the cards of the pieces a new-arrivals email shows.
+ * subscriber's coupon, the pieces a new-arrivals email could show, and their cards.
  * The rules stay here, in one copy: the coupon is the welcome email's own
  * (osa_signupcoupon_issue()), the cards are what the shop's digest prints today.
  *
@@ -69,6 +69,15 @@
  *   400 invalid_ids (none, or not positive integers), too_many_ids (over 50),
  *       coupon_not_found, coupon_expired
  *
+ * GET ffl-core/v1/digest-search?q=mosin&page=1
+ *
+ *   200 { "ids": [ 301, 296 ], "more": true }
+ *   The pieces a new-arrivals email could show: published, not sold out, not a
+ *   drop-ship listing; newest first, 24 a page. With q, only those WooCommerce's
+ *   own product search finds (name, description, short description or SKU).
+ *   The ids are for digest-cards, which has the last word on each of them.
+ *   400 invalid_page (not a whole number from 1)
+ *
  * @package FflCore
  */
 
@@ -82,6 +91,7 @@ final class MarketingRoute {
 
 	public const NAMESPACE = 'ffl-core/v1';
 	public const MAX_IDS   = 50;
+	public const PER_PAGE  = 24;
 
 	public function register(): void {
 		add_action( 'rest_api_init', array( $this, 'routes' ) );
@@ -116,6 +126,15 @@ final class MarketingRoute {
 				'permission_callback' => array( ConnectionRoute::class, 'allowed' ),
 			)
 		);
+		register_rest_route(
+			self::NAMESPACE,
+			'/digest-search',
+			array(
+				'methods'             => 'GET',
+				'callback'            => array( $this, 'digest_search' ),
+				'permission_callback' => array( ConnectionRoute::class, 'allowed' ),
+			)
+		);
 	}
 
 	/**
@@ -124,7 +143,7 @@ final class MarketingRoute {
 	 * @param bool $is_rest_api_request WooCommerce's own answer.
 	 */
 	public static function is_ours( $is_rest_api_request ): bool {
-		return $is_rest_api_request || ConnectionRoute::requested( '/(?:signup-coupon|digest-cards)' );
+		return $is_rest_api_request || ConnectionRoute::requested( '/(?:signup-coupon|digest-cards|digest-search)' );
 	}
 
 	/** @return \WP_REST_Response|\WP_Error */
@@ -241,6 +260,82 @@ final class MarketingRoute {
 				'coupon'   => $coupon ? self::coupon( $coupon ) + array( 'excluded_ids' => array_map( 'intval', array_keys( \osa_na_coupon_exclusions( $coupon, $listable ) ) ) ) : null,
 			)
 		);
+	}
+
+	/** @return \WP_REST_Response|\WP_Error */
+	public function digest_search( \WP_REST_Request $request ) {
+		$raw  = $request->get_param( 'page' );
+		$page = null === $raw || '' === $raw ? 1 : ( is_string( $raw ) && ctype_digit( $raw ) ? (int) $raw : ( is_int( $raw ) ? $raw : 0 ) );
+		if ( $page < 1 ) {
+			return new \WP_Error( 'invalid_page', __( 'The page is a whole number from 1.', 'opengunstore' ), array( 'status' => 400 ) );
+		}
+		$q       = $request->get_param( 'q' );
+		$q       = is_string( $q ) ? trim( wc_clean( $q ) ) : '';
+		$matched = null;
+		if ( '' !== $q ) {
+			$matched = array_values( array_filter( array_map( 'intval', (array) \WC_Data_Store::load( 'product' )->search_products( $q, '', false, false ) ) ) );
+			if ( ! $matched ) {
+				return new \WP_REST_Response(
+					array(
+						'ids'  => array(),
+						'more' => false,
+					)
+				);
+			}
+		}
+		$query = new \WP_Query( self::search_args( $matched, $page ) );
+		return new \WP_REST_Response(
+			array(
+				'ids'  => array_map( 'intval', $query->posts ),
+				'more' => $page < (int) $query->max_num_pages,
+			)
+		);
+	}
+
+	/**
+	 * Pure. The WP_Query arguments of a digest-search page: the digest's own
+	 * predicate (osa_na_product_state()) as far as a query can say it.
+	 *
+	 * @param array<int,int>|null $matched The search's ids, or null for every piece.
+	 * @return array<string,mixed>
+	 */
+	public static function search_args( ?array $matched, int $page ): array {
+		$args = array(
+			'post_type'           => 'product',
+			'post_status'         => 'publish',
+			'fields'              => 'ids',
+			'posts_per_page'      => self::PER_PAGE,
+			'paged'               => $page,
+			'orderby'             => array(
+				'date' => 'DESC',
+				'ID'   => 'DESC',
+			),
+			'ignore_sticky_posts' => true,
+			'meta_query'          => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- the digest's drop-ship and stock checks are meta.
+				'relation' => 'AND',
+				array(
+					'key'     => '_stock_status',
+					'value'   => 'outofstock',
+					'compare' => '!=',
+				),
+				array(
+					'relation' => 'OR',
+					array(
+						'key'     => '_osa_fulfillment_mode',
+						'compare' => 'NOT EXISTS',
+					),
+					array(
+						'key'     => '_osa_fulfillment_mode',
+						'value'   => array( 'Direct', 'To Store' ),
+						'compare' => 'NOT IN',
+					),
+				),
+			),
+		);
+		if ( null !== $matched ) {
+			$args['post__in'] = $matched;
+		}
+		return $args;
 	}
 
 	/**
