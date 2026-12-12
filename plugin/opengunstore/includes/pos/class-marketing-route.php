@@ -1,7 +1,7 @@
 <?php
 /**
  * What the POS needs from the shop to send the marketing email itself: a new
- * subscriber's coupon, and the cards of the pieces a new-arrivals email shows.
+ * subscriber's coupon, the pieces a new-arrivals email could show, and their cards.
  * The rules stay here, in one copy: the coupon is the welcome email's own
  * (osa_signupcoupon_issue()), the cards are what the shop's digest prints today.
  *
@@ -48,7 +48,7 @@
  *                        coupon: any other code of the shop answers missing too
  *   400 invalid_code (no code, or an empty one)
  *
- * GET ffl-core/v1/digest-cards?ids=123,124&coupon=CODE
+ * GET ffl-core/v1/digest-cards?ids=123,124&coupon=CODE&dropship=1
  *
  *   200 { "shop_url": "https://shop.example.com/shop/", "cards": [ … ], "coupon": null }
  *   One card per id, in the order asked, duplicates dropped:
@@ -56,7 +56,9 @@
  *       "price_label": "$1,299.00", "sort_price": 1299.0, "sku": "…",
  *       "hubs": [ { "slug": "mosin-nagant", "label": "Mosin-Nagant" } ] }
  *     state  listable | out_of_stock | unpublished | dropship | missing; any
- *            state but listable comes as { "id", "state" } only.
+ *            state but listable comes as { "id", "state" } only. With
+ *            dropship=1 a drop-ship listing that is otherwise listable is
+ *            listable.
  *     url    the product page, no tracking parameters.
  *     image, price_label, sort_price: exactly what the shop's digest prints and
  *            sorts by; price_label is the store's MAP text when the price is
@@ -68,6 +70,17 @@
  *   below MAP.
  *   400 invalid_ids (none, or not positive integers), too_many_ids (over 50),
  *       coupon_not_found, coupon_expired
+ *
+ * GET ffl-core/v1/digest-search?q=mosin&page=1&dropship=1
+ *
+ *   200 { "ids": [ 301, 296 ], "more": true }
+ *   The pieces a new-arrivals email could show: published, not sold out, not a
+ *   drop-ship listing (drop-ship listings too with dropship=1); newest first,
+ *   24 a page. With q, only those WooCommerce's
+ *   own product search finds (name, description, short description or SKU).
+ *   The ids are for digest-cards, which has the last word on each of them.
+ *   A SKU of a variation finds its product. 503 unavailable as digest-cards.
+ *   400 invalid_page (not a whole number from 1 to 1000)
  *
  * @package FflCore
  */
@@ -82,6 +95,9 @@ final class MarketingRoute {
 
 	public const NAMESPACE = 'ffl-core/v1';
 	public const MAX_IDS   = 50;
+	public const PER_PAGE  = 24;
+	public const MAX_PAGE  = 1000;
+	public const MAX_FOUND = 2000; // lazy: a search keeps its first 2000 matches; upgrade path: the search inside WP_Query.
 
 	public function register(): void {
 		add_action( 'rest_api_init', array( $this, 'routes' ) );
@@ -116,6 +132,15 @@ final class MarketingRoute {
 				'permission_callback' => array( ConnectionRoute::class, 'allowed' ),
 			)
 		);
+		register_rest_route(
+			self::NAMESPACE,
+			'/digest-search',
+			array(
+				'methods'             => 'GET',
+				'callback'            => array( $this, 'digest_search' ),
+				'permission_callback' => array( ConnectionRoute::class, 'allowed' ),
+			)
+		);
 	}
 
 	/**
@@ -124,7 +149,7 @@ final class MarketingRoute {
 	 * @param bool $is_rest_api_request WooCommerce's own answer.
 	 */
 	public static function is_ours( $is_rest_api_request ): bool {
-		return $is_rest_api_request || ConnectionRoute::requested( '/(?:signup-coupon|digest-cards)' );
+		return $is_rest_api_request || ConnectionRoute::requested( '/(?:signup-coupon|digest-cards|digest-search)' );
 	}
 
 	/** @return \WP_REST_Response|\WP_Error */
@@ -200,12 +225,16 @@ final class MarketingRoute {
 			}
 		}
 
+		$dropship = self::flag( $request->get_param( 'dropship' ) );
 		$hubs     = \osa_ma_hubs();
 		$cards    = array();
 		$listable = array();
 		foreach ( $ids as $id ) {
 			$product = wc_get_product( $id );
 			$state   = self::state( (string) \osa_na_product_state( $id, $product ) );
+			if ( 'dropship' === $state && $dropship && $product->is_in_stock() ) {
+				$state = 'listable'; // the drop-ship check comes before the stock check in the digest's predicate
+			}
 			if ( 'listable' !== $state ) {
 				$cards[] = array(
 					'id'    => $id,
@@ -241,6 +270,105 @@ final class MarketingRoute {
 				'coupon'   => $coupon ? self::coupon( $coupon ) + array( 'excluded_ids' => array_map( 'intval', array_keys( \osa_na_coupon_exclusions( $coupon, $listable ) ) ) ) : null,
 			)
 		);
+	}
+
+	/** @return \WP_REST_Response|\WP_Error */
+	public function digest_search( \WP_REST_Request $request ) {
+		if ( ! function_exists( 'osa_na_product_state' ) || ! function_exists( 'osa_na_is_drop_ship' ) ) {
+			return self::unavailable();
+		}
+		$raw  = $request->get_param( 'page' );
+		$page = null === $raw || '' === $raw ? 1 : ( is_string( $raw ) && ctype_digit( $raw ) && strlen( $raw ) < 6 ? (int) $raw : ( is_int( $raw ) ? $raw : 0 ) );
+		if ( $page < 1 || $page > self::MAX_PAGE ) {
+			return new \WP_Error( 'invalid_page', __( 'The page is a whole number from 1.', 'opengunstore' ), array( 'status' => 400 ) );
+		}
+		$q       = $request->get_param( 'q' );
+		$q       = is_string( $q ) ? trim( wc_clean( $q ) ) : '';
+		$matched = null;
+		if ( '' !== $q ) {
+			$found   = (array) \WC_Data_Store::load( 'product' )->search_products( $q, '', true, false, self::MAX_FOUND );
+			$matched = array_values( array_unique( array_filter( array_map( static fn( $id ) => (int) ( wp_get_post_parent_id( (int) $id ) ?: $id ), $found ) ) ) );
+			if ( ! $matched ) {
+				return new \WP_REST_Response(
+					array(
+						'ids'  => array(),
+						'more' => false,
+					)
+				);
+			}
+		}
+		$vis   = function_exists( 'wc_get_product_visibility_term_ids' ) ? wc_get_product_visibility_term_ids() : array();
+		$query = new \WP_Query( self::search_args( $matched, $page, (int) ( $vis['outofstock'] ?? 0 ), self::flag( $request->get_param( 'dropship' ) ) ) );
+		return new \WP_REST_Response(
+			array(
+				'ids'  => array_map( 'intval', $query->posts ),
+				'more' => $page < (int) $query->max_num_pages,
+			)
+		);
+	}
+
+	/**
+	 * Pure. The WP_Query arguments of a digest-search page: the digest's own
+	 * predicate (osa_na_product_state()) as far as a query can say it. Sold
+	 * out is WooCommerce's own indexed `outofstock` product_visibility term, as
+	 * the catalog filter uses it.
+	 *
+	 * @param array<int,int>|null $matched    The search's ids, or null for every piece.
+	 * @param int                 $outofstock That term's term_taxonomy_id (0: none known).
+	 * @param bool                $dropship   Drop-ship listings too.
+	 * @return array<string,mixed>
+	 */
+	public static function search_args( ?array $matched, int $page, int $outofstock, bool $dropship = false ): array {
+		$args = array(
+			'post_type'           => 'product',
+			'post_status'         => 'publish',
+			'fields'              => 'ids',
+			'posts_per_page'      => self::PER_PAGE,
+			'paged'               => $page,
+			'orderby'             => array(
+				'date' => 'DESC',
+				'ID'   => 'DESC',
+			),
+			'ignore_sticky_posts' => true,
+			'meta_query'          => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- the digest's drop-ship check is meta.
+				'relation' => 'OR',
+				array(
+					'key'     => '_osa_fulfillment_mode',
+					'compare' => 'NOT EXISTS',
+				),
+				array(
+					'key'     => '_osa_fulfillment_mode',
+					'value'   => array( 'Direct', 'To Store' ),
+					'compare' => 'NOT IN',
+				),
+			),
+		);
+		if ( $dropship ) {
+			unset( $args['meta_query'] );
+		}
+		if ( $outofstock > 0 ) {
+			$args['tax_query'] = array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query -- WooCommerce's indexed stock flag.
+				array(
+					'taxonomy' => 'product_visibility',
+					'field'    => 'term_taxonomy_id',
+					'terms'    => array( $outofstock ),
+					'operator' => 'NOT IN',
+				),
+			);
+		}
+		if ( null !== $matched ) {
+			$args['post__in'] = $matched;
+		}
+		return $args;
+	}
+
+	/**
+	 * Pure. A yes/no parameter: "1" or true is yes, anything else no.
+	 *
+	 * @param mixed $raw The parameter.
+	 */
+	public static function flag( $raw ): bool {
+		return true === $raw || '1' === $raw || 1 === $raw;
 	}
 
 	/**
