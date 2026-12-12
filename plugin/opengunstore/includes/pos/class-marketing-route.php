@@ -76,7 +76,8 @@
  *   drop-ship listing; newest first, 24 a page. With q, only those WooCommerce's
  *   own product search finds (name, description, short description or SKU).
  *   The ids are for digest-cards, which has the last word on each of them.
- *   400 invalid_page (not a whole number from 1)
+ *   A SKU of a variation finds its product. 503 unavailable as digest-cards.
+ *   400 invalid_page (not a whole number from 1 to 1000)
  *
  * @package FflCore
  */
@@ -92,6 +93,8 @@ final class MarketingRoute {
 	public const NAMESPACE = 'ffl-core/v1';
 	public const MAX_IDS   = 50;
 	public const PER_PAGE  = 24;
+	public const MAX_PAGE  = 1000;
+	public const MAX_FOUND = 2000; // lazy: a search keeps its first 2000 matches; upgrade path: the search inside WP_Query.
 
 	public function register(): void {
 		add_action( 'rest_api_init', array( $this, 'routes' ) );
@@ -264,16 +267,20 @@ final class MarketingRoute {
 
 	/** @return \WP_REST_Response|\WP_Error */
 	public function digest_search( \WP_REST_Request $request ) {
+		if ( ! function_exists( 'osa_na_product_state' ) || ! function_exists( 'osa_na_is_drop_ship' ) ) {
+			return self::unavailable();
+		}
 		$raw  = $request->get_param( 'page' );
-		$page = null === $raw || '' === $raw ? 1 : ( is_string( $raw ) && ctype_digit( $raw ) ? (int) $raw : ( is_int( $raw ) ? $raw : 0 ) );
-		if ( $page < 1 ) {
+		$page = null === $raw || '' === $raw ? 1 : ( is_string( $raw ) && ctype_digit( $raw ) && strlen( $raw ) < 6 ? (int) $raw : ( is_int( $raw ) ? $raw : 0 ) );
+		if ( $page < 1 || $page > self::MAX_PAGE ) {
 			return new \WP_Error( 'invalid_page', __( 'The page is a whole number from 1.', 'opengunstore' ), array( 'status' => 400 ) );
 		}
 		$q       = $request->get_param( 'q' );
 		$q       = is_string( $q ) ? trim( wc_clean( $q ) ) : '';
 		$matched = null;
 		if ( '' !== $q ) {
-			$matched = array_values( array_filter( array_map( 'intval', (array) \WC_Data_Store::load( 'product' )->search_products( $q, '', false, false ) ) ) );
+			$found   = (array) \WC_Data_Store::load( 'product' )->search_products( $q, '', true, false, self::MAX_FOUND );
+			$matched = array_values( array_unique( array_filter( array_map( static fn( $id ) => (int) ( wp_get_post_parent_id( (int) $id ) ?: $id ), $found ) ) ) );
 			if ( ! $matched ) {
 				return new \WP_REST_Response(
 					array(
@@ -283,7 +290,8 @@ final class MarketingRoute {
 				);
 			}
 		}
-		$query = new \WP_Query( self::search_args( $matched, $page ) );
+		$vis   = function_exists( 'wc_get_product_visibility_term_ids' ) ? wc_get_product_visibility_term_ids() : array();
+		$query = new \WP_Query( self::search_args( $matched, $page, (int) ( $vis['outofstock'] ?? 0 ) ) );
 		return new \WP_REST_Response(
 			array(
 				'ids'  => array_map( 'intval', $query->posts ),
@@ -294,12 +302,15 @@ final class MarketingRoute {
 
 	/**
 	 * Pure. The WP_Query arguments of a digest-search page: the digest's own
-	 * predicate (osa_na_product_state()) as far as a query can say it.
+	 * predicate (osa_na_product_state()) as far as a query can say it. Sold
+	 * out is WooCommerce's own indexed `outofstock` product_visibility term, as
+	 * the catalog filter uses it.
 	 *
-	 * @param array<int,int>|null $matched The search's ids, or null for every piece.
+	 * @param array<int,int>|null $matched    The search's ids, or null for every piece.
+	 * @param int                 $outofstock That term's term_taxonomy_id (0: none known).
 	 * @return array<string,mixed>
 	 */
-	public static function search_args( ?array $matched, int $page ): array {
+	public static function search_args( ?array $matched, int $page, int $outofstock ): array {
 		$args = array(
 			'post_type'           => 'product',
 			'post_status'         => 'publish',
@@ -311,27 +322,29 @@ final class MarketingRoute {
 				'ID'   => 'DESC',
 			),
 			'ignore_sticky_posts' => true,
-			'meta_query'          => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- the digest's drop-ship and stock checks are meta.
-				'relation' => 'AND',
+			'meta_query'          => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- the digest's drop-ship check is meta.
+				'relation' => 'OR',
 				array(
-					'key'     => '_stock_status',
-					'value'   => 'outofstock',
-					'compare' => '!=',
+					'key'     => '_osa_fulfillment_mode',
+					'compare' => 'NOT EXISTS',
 				),
 				array(
-					'relation' => 'OR',
-					array(
-						'key'     => '_osa_fulfillment_mode',
-						'compare' => 'NOT EXISTS',
-					),
-					array(
-						'key'     => '_osa_fulfillment_mode',
-						'value'   => array( 'Direct', 'To Store' ),
-						'compare' => 'NOT IN',
-					),
+					'key'     => '_osa_fulfillment_mode',
+					'value'   => array( 'Direct', 'To Store' ),
+					'compare' => 'NOT IN',
 				),
 			),
 		);
+		if ( $outofstock > 0 ) {
+			$args['tax_query'] = array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query -- WooCommerce's indexed stock flag.
+				array(
+					'taxonomy' => 'product_visibility',
+					'field'    => 'term_taxonomy_id',
+					'terms'    => array( $outofstock ),
+					'operator' => 'NOT IN',
+				),
+			);
+		}
 		if ( null !== $matched ) {
 			$args['post__in'] = $matched;
 		}

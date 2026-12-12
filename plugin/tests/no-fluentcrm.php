@@ -420,15 +420,15 @@ check( 'digest-cards: every verdict of the digest\'s own predicate maps to a sta
 check( 'digest-cards: 50 ids are fine, 51 are a 400', array( count( $cards( array( 'ids' => implode( ',', range( 1, 50 ) ) ) )['cards'] ), $cards( array( 'ids' => implode( ',', range( 1, 51 ) ) ) ) ), array( 50, array( 'too_many_ids', 400 ) ) );
 check( 'digest-cards: no ids, or ids that are not positive integers, are a 400', array_map( $cards, array( array(), array( 'ids' => '' ), array( 'ids' => '1,x' ), array( 'ids' => '1,,2' ), array( 'ids' => '0' ), array( 'ids' => '-3' ), array( 'ids' => array( 1 ) ) ) ), array_fill( 0, 7, array( 'invalid_ids', 400 ) ) );
 $search = static fn( array $q ) => $data( $route->digest_search( new WP_REST_Request( $q ) ) );
-check( 'digest-search: a page that is not a whole number from 1 is a 400', array_map( $search, array( array( 'page' => '0' ), array( 'page' => '-1' ), array( 'page' => 'x' ), array( 'page' => '1.5' ), array( 'page' => array( 1 ) ) ) ), array_fill( 0, 5, array( 'invalid_page', 400 ) ) );
-$args = \FflCore\Pos\MarketingRoute::search_args( null, 3 );
+check( 'digest-search: a page that is not a whole number from 1 to 1000 is a 400', array_map( $search, array( array( 'page' => '0' ), array( 'page' => '-1' ), array( 'page' => 'x' ), array( 'page' => '1.5' ), array( 'page' => array( 1 ) ), array( 'page' => '1001' ), array( 'page' => '99999999999999999999' ) ) ), array_fill( 0, 7, array( 'invalid_page', 400 ) ) );
+$args = \FflCore\Pos\MarketingRoute::search_args( null, 3, 7 );
 check( 'digest-search: published products, newest first, 24 a page, the page asked', array( $args['post_type'], $args['post_status'], $args['orderby'], $args['posts_per_page'], $args['paged'], isset( $args['post__in'] ) ), array( 'product', 'publish', array( 'date' => 'DESC', 'ID' => 'DESC' ), 24, 3, false ) );
-check( 'digest-search: not sold out, and not a drop-ship listing (the digest\'s own drop-ship modes)', array_slice( $args['meta_query'], 1 ), array(
-	array( 'key' => '_stock_status', 'value' => 'outofstock', 'compare' => '!=' ),
+check( 'digest-search: not sold out (WooCommerce\'s outofstock term), and not a drop-ship listing (the digest\'s own modes)', array( $args['tax_query'], $args['meta_query'] ), array(
+	array( array( 'taxonomy' => 'product_visibility', 'field' => 'term_taxonomy_id', 'terms' => array( 7 ), 'operator' => 'NOT IN' ) ),
 	array( 'relation' => 'OR', array( 'key' => '_osa_fulfillment_mode', 'compare' => 'NOT EXISTS' ), array( 'key' => '_osa_fulfillment_mode', 'value' => array( 'Direct', 'To Store' ), 'compare' => 'NOT IN' ) ),
 ) );
-check( 'digest-search: with a search, only what it found', \FflCore\Pos\MarketingRoute::search_args( array( 7, 3 ), 1 )['post__in'], array( 7, 3 ) );
-check( 'digest-search: the drop-ship modes are the ones the digest skips', array( osa_na_is_drop_ship( 305 ), \FflCore\Pos\MarketingRoute::search_args( null, 1 )['meta_query'][1][1]['value'] ), array( true, array( 'Direct', 'To Store' ) ) );
+check( 'digest-search: with a search, only what it found; no stock term known, no stock clause', array( \FflCore\Pos\MarketingRoute::search_args( array( 7, 3 ), 1, 0 )['post__in'], isset( \FflCore\Pos\MarketingRoute::search_args( null, 1, 0 )['tax_query'] ) ), array( array( 7, 3 ), false ) );
+check( 'digest-search: the drop-ship modes are the ones the digest skips', array( osa_na_is_drop_ship( 305 ), $args['meta_query'][1]['value'] ), array( true, array( 'Direct', 'To Store' ) ) );
 
 $promo = new WC_Coupon();
 $promo->set_code( 'SPRING15' );
