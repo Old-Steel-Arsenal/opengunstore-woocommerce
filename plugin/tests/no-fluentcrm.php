@@ -429,6 +429,10 @@ check( 'digest-search: not sold out (WooCommerce\'s outofstock term), and not a 
 ) );
 check( 'digest-search: with a search, only what it found; no stock term known, no stock clause', array( \FflCore\Pos\MarketingRoute::search_args( array( 7, 3 ), 1, 0 )['post__in'], isset( \FflCore\Pos\MarketingRoute::search_args( null, 1, 0 )['tax_query'] ) ), array( array( 7, 3 ), false ) );
 check( 'digest-search: the drop-ship modes are the ones the digest skips', array( osa_na_is_drop_ship( 305 ), $args['meta_query'][1]['value'] ), array( true, array( 'Direct', 'To Store' ) ) );
+check( 'digest-search: dropship=1 lists drop-ship listings too', array( isset( \FflCore\Pos\MarketingRoute::search_args( null, 1, 7, true )['meta_query'] ), \FflCore\Pos\MarketingRoute::search_args( null, 1, 7, true )['tax_query'][0]['terms'] ), array( false, array( 7 ) ) );
+check( 'a yes/no parameter is yes only for 1', array_map( array( \FflCore\Pos\MarketingRoute::class, 'flag' ), array( '1', 1, true, '0', '', null, 'yes', array( 1 ) ) ), array( true, true, true, false, false, false, false, false ) );
+$with = $cards( array( 'ids' => '305,302', 'dropship' => '1' ) );
+check( 'digest-cards: dropship=1 makes an in-stock drop-ship listing a full card; sold stays sold', array( $with['cards'][0]['state'], $with['cards'][0]['name'], $with['cards'][1] ), array( 'listable', 'RSR scope', array( 'id' => 302, 'state' => 'out_of_stock' ) ) );
 
 $promo = new WC_Coupon();
 $promo->set_code( 'SPRING15' );

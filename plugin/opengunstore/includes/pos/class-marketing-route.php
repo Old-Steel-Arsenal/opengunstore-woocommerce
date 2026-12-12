@@ -48,7 +48,7 @@
  *                        coupon: any other code of the shop answers missing too
  *   400 invalid_code (no code, or an empty one)
  *
- * GET ffl-core/v1/digest-cards?ids=123,124&coupon=CODE
+ * GET ffl-core/v1/digest-cards?ids=123,124&coupon=CODE&dropship=1
  *
  *   200 { "shop_url": "https://shop.example.com/shop/", "cards": [ … ], "coupon": null }
  *   One card per id, in the order asked, duplicates dropped:
@@ -56,7 +56,9 @@
  *       "price_label": "$1,299.00", "sort_price": 1299.0, "sku": "…",
  *       "hubs": [ { "slug": "mosin-nagant", "label": "Mosin-Nagant" } ] }
  *     state  listable | out_of_stock | unpublished | dropship | missing; any
- *            state but listable comes as { "id", "state" } only.
+ *            state but listable comes as { "id", "state" } only. With
+ *            dropship=1 a drop-ship listing that is otherwise listable is
+ *            listable.
  *     url    the product page, no tracking parameters.
  *     image, price_label, sort_price: exactly what the shop's digest prints and
  *            sorts by; price_label is the store's MAP text when the price is
@@ -69,11 +71,12 @@
  *   400 invalid_ids (none, or not positive integers), too_many_ids (over 50),
  *       coupon_not_found, coupon_expired
  *
- * GET ffl-core/v1/digest-search?q=mosin&page=1
+ * GET ffl-core/v1/digest-search?q=mosin&page=1&dropship=1
  *
  *   200 { "ids": [ 301, 296 ], "more": true }
  *   The pieces a new-arrivals email could show: published, not sold out, not a
- *   drop-ship listing; newest first, 24 a page. With q, only those WooCommerce's
+ *   drop-ship listing (drop-ship listings too with dropship=1); newest first,
+ *   24 a page. With q, only those WooCommerce's
  *   own product search finds (name, description, short description or SKU).
  *   The ids are for digest-cards, which has the last word on each of them.
  *   A SKU of a variation finds its product. 503 unavailable as digest-cards.
@@ -222,12 +225,16 @@ final class MarketingRoute {
 			}
 		}
 
+		$dropship = self::flag( $request->get_param( 'dropship' ) );
 		$hubs     = \osa_ma_hubs();
 		$cards    = array();
 		$listable = array();
 		foreach ( $ids as $id ) {
 			$product = wc_get_product( $id );
 			$state   = self::state( (string) \osa_na_product_state( $id, $product ) );
+			if ( 'dropship' === $state && $dropship && $product->is_in_stock() ) {
+				$state = 'listable'; // the drop-ship check comes before the stock check in the digest's predicate
+			}
 			if ( 'listable' !== $state ) {
 				$cards[] = array(
 					'id'    => $id,
@@ -291,7 +298,7 @@ final class MarketingRoute {
 			}
 		}
 		$vis   = function_exists( 'wc_get_product_visibility_term_ids' ) ? wc_get_product_visibility_term_ids() : array();
-		$query = new \WP_Query( self::search_args( $matched, $page, (int) ( $vis['outofstock'] ?? 0 ) ) );
+		$query = new \WP_Query( self::search_args( $matched, $page, (int) ( $vis['outofstock'] ?? 0 ), self::flag( $request->get_param( 'dropship' ) ) ) );
 		return new \WP_REST_Response(
 			array(
 				'ids'  => array_map( 'intval', $query->posts ),
@@ -308,9 +315,10 @@ final class MarketingRoute {
 	 *
 	 * @param array<int,int>|null $matched    The search's ids, or null for every piece.
 	 * @param int                 $outofstock That term's term_taxonomy_id (0: none known).
+	 * @param bool                $dropship   Drop-ship listings too.
 	 * @return array<string,mixed>
 	 */
-	public static function search_args( ?array $matched, int $page, int $outofstock ): array {
+	public static function search_args( ?array $matched, int $page, int $outofstock, bool $dropship = false ): array {
 		$args = array(
 			'post_type'           => 'product',
 			'post_status'         => 'publish',
@@ -335,6 +343,9 @@ final class MarketingRoute {
 				),
 			),
 		);
+		if ( $dropship ) {
+			unset( $args['meta_query'] );
+		}
 		if ( $outofstock > 0 ) {
 			$args['tax_query'] = array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query -- WooCommerce's indexed stock flag.
 				array(
@@ -349,6 +360,15 @@ final class MarketingRoute {
 			$args['post__in'] = $matched;
 		}
 		return $args;
+	}
+
+	/**
+	 * Pure. A yes/no parameter: "1" or true is yes, anything else no.
+	 *
+	 * @param mixed $raw The parameter.
+	 */
+	public static function flag( $raw ): bool {
+		return true === $raw || '1' === $raw || 1 === $raw;
 	}
 
 	/**

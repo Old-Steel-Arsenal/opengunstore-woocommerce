@@ -24,7 +24,7 @@ Both are U.S. government public data.
 == Changelog ==
 
 = 1.6.0 =
-* POS: new route ffl-core/v1/digest-search, the pieces a featured products email could show (published, not sold out, not drop-ship), newest first, searchable by name or SKU.
+* POS: new route ffl-core/v1/digest-search, the pieces a featured products email could show (published, not sold out, not drop-ship), newest first, searchable by name or SKU; drop-ship listings too when asked (dropship=1, also on digest-cards).
 
 = 1.5.0 =
 * POS: a contact who unsubscribes, bounces or is marked as a complaint in FluentCRM is reported to the POS, whichever modules are switched on.
