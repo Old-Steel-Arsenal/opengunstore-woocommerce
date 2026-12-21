@@ -188,7 +188,7 @@ final class SchemaSellerIdentityTest extends TestCase {
 		// WooCommerce 11.3's return-policy node, as it rendered on a product page.
 		$woo = array(
 			'@type'                   => 'OnlineStore',
-			'name'                    => 'OSA · Old Steel Arsenal',
+			'name'                    => 'Example · Example Store',
 			'url'                     => 'https://example.test',
 			'hasMerchantReturnPolicy' => array(
 				'@type'              => 'MerchantReturnPolicy',
@@ -196,7 +196,7 @@ final class SchemaSellerIdentityTest extends TestCase {
 			),
 		);
 		$this->assertSame(
-			$this->reference() + array( 'hasMerchantReturnPolicy' => $woo['hasMerchantReturnPolicy'] ),
+			array( '@type' => array( 'OnlineStore', 'SportingGoodsStore' ) ) + $this->reference() + array( 'hasMerchantReturnPolicy' => $woo['hasMerchantReturnPolicy'] ),
 			Schema::apply_store_identity( $woo, $this->reference() )
 		);
 	}

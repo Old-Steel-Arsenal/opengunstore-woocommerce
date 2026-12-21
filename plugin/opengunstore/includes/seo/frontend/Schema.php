@@ -649,9 +649,13 @@ final class Schema {
 	}
 
 	/**
-	 * WooCommerce's store node with its own identity (type, id, name, url)
-	 * swapped for the canonical reference; everything else, such as
+	 * WooCommerce's store node with its own identity (id, name, url) swapped
+	 * for the canonical reference; everything else, such as
 	 * hasMerchantReturnPolicy, kept. PURE.
+	 *
+	 * Its own @type stays alongside the canonical one: WooCommerce prints only
+	 * the types it asked for on the page ('onlinestore'), matched against the
+	 * node's @type, so a node retyped away from OnlineStore is never output.
 	 *
 	 * @param array<string,mixed>  $markup
 	 * @param array<string,string> $reference From seller_reference().
@@ -661,6 +665,7 @@ final class Schema {
 		if ( empty( $reference['@id'] ) ) {
 			return $markup;
 		}
+		$reference['@type'] = array_values( array_unique( array_merge( (array) ( $markup['@type'] ?? array() ), (array) ( $reference['@type'] ?? array() ) ) ) );
 		unset( $markup['@type'], $markup['@id'], $markup['name'], $markup['url'] );
 		return $reference + $markup;
 	}

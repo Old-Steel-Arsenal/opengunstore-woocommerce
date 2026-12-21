@@ -228,7 +228,8 @@ final class RelatedGuides {
 	public static function about( string $title, array $names ): bool {
 		$title = self::words( html_entity_decode( $title, ENT_QUOTES, 'UTF-8' ) );
 		foreach ( $names as $name ) {
-			$name = trim( self::words( $name ) );
+			// Term names are stored entity-encoded ("H&amp;R"), like titles.
+			$name = trim( self::words( html_entity_decode( $name, ENT_QUOTES, 'UTF-8' ) ) );
 			if ( strlen( $name ) >= 2 && str_contains( $title, ' ' . $name . ' ' ) ) {
 				return true;
 			}

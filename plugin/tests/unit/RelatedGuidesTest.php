@@ -64,6 +64,7 @@ final class RelatedGuidesTest extends TestCase {
 		$this->assertTrue( RelatedGuides::about( 'Black Widow Luger: The byf 41 Mauser P.08', array( 'P08' ) ) );
 		$this->assertTrue( RelatedGuides::about( 'Pistole 640(b): The Hi-Power Built for Germany', array( 'Hi Power' ) ) );
 		$this->assertTrue( RelatedGuides::about( 'CZ 75 vs CZ 85: How to Tell the Czech 9mms Apart', array( '85' ) ) );
+		$this->assertTrue( RelatedGuides::about( 'Smith &#038; Wesson Model 10: A Buyer’s Guide', array( 'Smith &amp; Wesson' ) ) );
 	}
 
 	public function test_names_match_whole_words_only(): void {
