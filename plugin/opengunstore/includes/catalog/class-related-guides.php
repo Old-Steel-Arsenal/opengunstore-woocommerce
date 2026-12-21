@@ -10,6 +10,10 @@
  * unpublish or delete takes it back off. Product descriptions are untouched —
  * the POS owns and rewrites them.
  *
+ * A link alone does not make a post a guide to that product: posts end with
+ * "in our case now" lists of unrelated stock. A recorded post is shown only
+ * when its title names the product's brand or model (see about()).
+ *
  * @package FflCore\Catalog
  */
 
@@ -183,14 +187,59 @@ final class RelatedGuides {
 			'post__in'    => array_values( $ids ),
 			'orderby'     => 'date',
 			'order'       => 'DESC',
-			'numberposts' => self::SHOWN,
+			'numberposts' => -1,
 			'fields'      => 'ids',
 		) );
-		$out = '';
+		$names  = self::names( $product_id );
+		$guides = array_slice( array_values( array_filter( $guides, static fn( $id ) => self::about( (string) get_the_title( $id ), $names ) ) ), 0, self::SHOWN );
+		$out    = '';
 		foreach ( $guides as $id ) {
 			$out .= '<a class="ffl-guide-link" href="' . esc_url( get_permalink( $id ) ) . '">'
 				. esc_html__( "Buyer's guide:", 'opengunstore' ) . ' ' . esc_html( get_the_title( $id ) ) . ' →</a>';
 		}
 		return $out;
+	}
+
+	/**
+	 * A product's brand and model names (product_brand, pa_model terms).
+	 *
+	 * @return array<int,string>
+	 */
+	private static function names( int $product_id ): array {
+		$names = array();
+		foreach ( array( 'product_brand', 'pa_model' ) as $tax ) {
+			$terms = get_the_terms( $product_id, $tax );
+			foreach ( is_array( $terms ) ? $terms : array() as $term ) {
+				$names[] = (string) $term->name;
+			}
+		}
+		return $names;
+	}
+
+	/**
+	 * Whether a post title names one of the product's brand/model names, as
+	 * whole words. A dot or hyphen joining a letter to a digit is dropped, so
+	 * "P.08" matches "P08"; any other punctuation separates words, so
+	 * "Hi-Power" matches "Hi Power" and "7.5" stays apart from "75". No names:
+	 * nothing is about the product.
+	 *
+	 * @param array<int,string> $names
+	 */
+	public static function about( string $title, array $names ): bool {
+		$title = self::words( html_entity_decode( $title, ENT_QUOTES, 'UTF-8' ) );
+		foreach ( $names as $name ) {
+			$name = trim( self::words( $name ) );
+			if ( strlen( $name ) >= 2 && str_contains( $title, ' ' . $name . ' ' ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/** Lowercase words separated by single spaces, padded with one at each end. */
+	private static function words( string $s ): string {
+		$s = strtolower( $s );
+		$s = (string) preg_replace( '/(?<=[a-z])[.\-](?=[0-9])|(?<=[0-9])[.\-](?=[a-z])/', '', $s );
+		return ' ' . trim( (string) preg_replace( '/[^a-z0-9]+/', ' ', $s ) ) . ' ';
 	}
 }
