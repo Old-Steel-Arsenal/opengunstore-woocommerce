@@ -183,4 +183,26 @@ final class SchemaSellerIdentityTest extends TestCase {
 		$this->assertSame( array( 'other' => 1 ), Schema::normalize_context( array( 'other' => 1 ) ) );
 		$this->assertSame( array(), Schema::normalize_context( 'not an array' ) );
 	}
+
+	public function test_woocommerce_store_node_becomes_the_canonical_business(): void {
+		// WooCommerce 11.3's return-policy node, as it rendered on a product page.
+		$woo = array(
+			'@type'                   => 'OnlineStore',
+			'name'                    => 'Example · Example Store',
+			'url'                     => 'https://example.test',
+			'hasMerchantReturnPolicy' => array(
+				'@type'              => 'MerchantReturnPolicy',
+				'merchantReturnLink' => 'https://example.test/store-policy/',
+			),
+		);
+		$this->assertSame(
+			array( '@type' => array( 'OnlineStore', 'SportingGoodsStore' ) ) + $this->reference() + array( 'hasMerchantReturnPolicy' => $woo['hasMerchantReturnPolicy'] ),
+			Schema::apply_store_identity( $woo, $this->reference() )
+		);
+	}
+
+	public function test_store_node_is_left_alone_without_a_canonical_id(): void {
+		$woo = array( '@type' => 'OnlineStore', 'name' => 'x' );
+		$this->assertSame( $woo, Schema::apply_store_identity( $woo, array() ) );
+	}
 }

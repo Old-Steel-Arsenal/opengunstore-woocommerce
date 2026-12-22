@@ -259,6 +259,8 @@ final class PriceBadgesTest extends TestCase {
 		$GLOBALS['osa_bc']                                                            = array(
 			'title'      => 'Garand Buyer Guide',
 			'permalinks' => array( 900 => 'https://example.test/garand-guide/' ),
+			// The product's model: a guide is shown only when its title names it.
+			'terms'      => array( (object) array( 'name' => 'Garand' ) ),
 		);
 	}
 

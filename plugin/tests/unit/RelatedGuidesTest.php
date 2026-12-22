@@ -55,4 +55,22 @@ final class RelatedGuidesTest extends TestCase {
 		$this->assertSame( array( array( 3 ), array( 1 ) ), RelatedGuides::diff( array( 1, 2 ), array( 2, 3 ) ) );
 		$this->assertSame( array( array(), array( 1, 2 ) ), RelatedGuides::diff( array( 1, 2 ), array() ) );
 	}
+
+	public function test_a_guide_must_name_the_products_brand_or_model(): void {
+		// Real titles that linked a Glock 17 in passing ("in our case now" lists).
+		$this->assertFalse( RelatedGuides::about( 'Cybertruck Tires Slashed: Caught in 10 Min', array( 'Glock', '17' ) ) );
+		$this->assertFalse( RelatedGuides::about( 'SilencerCo Maxim 9: The Pistol Named for Maxim&#8217;s Son', array( 'Glock', '17' ) ) );
+		$this->assertTrue( RelatedGuides::about( 'Luger P08 Pistols for Sale: A Buyer’s Guide', array( 'P.08' ) ) );
+		$this->assertTrue( RelatedGuides::about( 'Black Widow Luger: The byf 41 Mauser P.08', array( 'P08' ) ) );
+		$this->assertTrue( RelatedGuides::about( 'Pistole 640(b): The Hi-Power Built for Germany', array( 'Hi Power' ) ) );
+		$this->assertTrue( RelatedGuides::about( 'CZ 75 vs CZ 85: How to Tell the Czech 9mms Apart', array( '85' ) ) );
+		$this->assertTrue( RelatedGuides::about( 'Smith &#038; Wesson Model 10: A Buyer’s Guide', array( 'Smith &amp; Wesson' ) ) );
+	}
+
+	public function test_names_match_whole_words_only(): void {
+		$this->assertFalse( RelatedGuides::about( 'FK BRNO Field Pistol: The 7.5 FK Story', array( '75' ) ) );
+		$this->assertFalse( RelatedGuides::about( 'Holosun 507COMP vs 407COMP', array( '507' ) ) );
+		$this->assertFalse( RelatedGuides::about( 'SKS Rifles for Sale', array( 'S' ) ) );
+		$this->assertFalse( RelatedGuides::about( 'SKS Rifles for Sale', array() ) );
+	}
 }

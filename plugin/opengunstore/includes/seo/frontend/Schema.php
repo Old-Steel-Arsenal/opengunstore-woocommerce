@@ -35,6 +35,7 @@ final class Schema {
 		// WooCommerce adds @context AFTER the per-type filters run, so the
 		// product filter above never sees it (class-wc-structured-data.php:103).
 		add_filter( 'woocommerce_structured_data_context', array( self::class, 'normalize_context' ), 10, 1 );
+		add_filter( 'woocommerce_structured_data_online_store', array( self::class, 'online_store' ), 10, 1 );
 	}
 
 	/**
@@ -626,6 +627,47 @@ final class Schema {
 		}
 
 		return $reference;
+	}
+
+	/**
+	 * `woocommerce_structured_data_online_store` (WooCommerce 11.3+): the store
+	 * node WooCommerce writes to carry the return-policy link names the store
+	 * after the site title — another spelling of the business, with no @id tying
+	 * it to the canonical node. Restate it as the canonical business.
+	 *
+	 * @param mixed $markup
+	 * @return mixed
+	 */
+	public static function online_store( $markup ) {
+		if ( ! is_array( $markup ) ) {
+			return $markup;
+		}
+		return self::apply_store_identity(
+			$markup,
+			self::seller_reference( self::profile(), (string) get_bloginfo( 'name' ), self::org_id(), home_url( '/' ) )
+		);
+	}
+
+	/**
+	 * WooCommerce's store node with its own identity (id, name, url) swapped
+	 * for the canonical reference; everything else, such as
+	 * hasMerchantReturnPolicy, kept. PURE.
+	 *
+	 * Its own @type stays alongside the canonical one: WooCommerce prints only
+	 * the types it asked for on the page ('onlinestore'), matched against the
+	 * node's @type, so a node retyped away from OnlineStore is never output.
+	 *
+	 * @param array<string,mixed>  $markup
+	 * @param array<string,string> $reference From seller_reference().
+	 * @return array<string,mixed>
+	 */
+	public static function apply_store_identity( array $markup, array $reference ): array {
+		if ( empty( $reference['@id'] ) ) {
+			return $markup;
+		}
+		$reference['@type'] = array_values( array_unique( array_merge( (array) ( $markup['@type'] ?? array() ), (array) ( $reference['@type'] ?? array() ) ) ) );
+		unset( $markup['@type'], $markup['@id'], $markup['name'], $markup['url'] );
+		return $reference + $markup;
 	}
 
 	/**
