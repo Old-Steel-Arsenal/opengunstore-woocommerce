@@ -4,7 +4,7 @@ Tags: woocommerce, ffl, firearms, checkout
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 1.6.0
+Stable tag: 1.6.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -22,6 +22,10 @@ OpenGunstore adds what a firearms dealer needs to a WooCommerce store: shoppers 
 Both are U.S. government public data.
 
 == Changelog ==
+
+= 1.6.1 =
+* Products: a post is listed as a "Buyer's guide" on a product page only when its title names that product's brand or model, not whenever it links to the product.
+* SEO: WooCommerce's return-policy store data now refers to the same business as the rest of the site's structured data.
 
 = 1.6.0 =
 * POS: new route ffl-core/v1/digest-search, the pieces a featured products email could show (published, not sold out, not drop-ship), newest first, searchable by name or SKU; drop-ship listings too when asked (dropship=1, also on digest-cards).
