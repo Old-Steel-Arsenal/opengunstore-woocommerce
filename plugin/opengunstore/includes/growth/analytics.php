@@ -707,12 +707,10 @@ function osa_ga4_checkout_keys() {
  *  - add_shipping_info, once per browser session, when the shopper has a
  *    complete shipping choice: every package has a selected rate, and either
  *    local pickup is chosen or the shipping address is complete, and, when the
- *    cart holds a firearm, an FFL (or C&R licence) is selected. ffl-core does
- *    not publish its selection to any store (its Store API data_callback is
- *    always null), so the selection is read off the `ffl-core` extensionCartUpdate
- *    request via an apiFetch middleware, seeded from the server-side session
- *    selection; a `extensions['ffl-core'].ffl` in the cart data counts too, so
- *    exposing it later needs no change here.
+ *    cart holds a firearm, an FFL (or C&R licence) is selected. The selection is
+ *    read off the `ffl-core` extensionCartUpdate request via an apiFetch
+ *    middleware, seeded from the server-side session selection; the one in the
+ *    cart data (`extensions['ffl-core'].ffl`) counts too.
  *  - add_payment_info on every Place Order that passes client validation (the
  *    checkout store reaching "processing"), with payment_type = the active
  *    payment method.

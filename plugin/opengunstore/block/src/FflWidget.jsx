@@ -23,6 +23,7 @@ import {
 	mixedMessage,
 	nameFilterZip,
 	pickupOffered,
+	restoredChoice,
 	rovingIndex,
 	selectionInResults,
 	shipHomeOffered,
@@ -70,6 +71,10 @@ const PUSH_SETTLE_TIMEOUT_MS = 10000;
 // must not auto-select a dealer over the shopper's newer choice (see
 // search-gen.mjs).
 const searchGen = { current: 0 };
+
+// Page-level too: the last FFL choice pushed from this page, undefined before
+// the first. A re-mounted widget trusts it over a cart answer still in flight.
+const lastChoice = { current: undefined };
 
 /** The empty dealer fields a C&R payload must carry (contract C3). */
 const BLANK_DEALER_FIELDS = {
@@ -160,6 +165,15 @@ export default function FflWidget() {
 	);
 	const shipHome = Boolean(
 		liveMixed.ship_home && liveMixed.ship_home_eligible
+	);
+	// Woo first shows the cart it kept in the browser; only the server's answer
+	// says which choice is held.
+	const cartLoaded = useSelect(
+		( s ) =>
+			Boolean(
+				s( CART_STORE_KEY )?.hasFinishedResolution?.( 'getCartData' )
+			),
+		[]
 	);
 
 	const cfg = window.fflCoreBlockConfig || {};
@@ -400,6 +414,7 @@ export default function FflWidget() {
 	 * @param ffl
 	 */
 	function pushCartFfl( ffl ) {
+		lastChoice.current = ffl;
 		return pushCart( { ffl } );
 	}
 
@@ -594,6 +609,38 @@ export default function FflWidget() {
 		}
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [ prefersCollection, offerPickup ] );
+
+	// Once per mount: show the choice the server holds, unless the shopper has
+	// already made one here.
+	const restored = useRef( false );
+	useEffect( () => {
+		if ( restored.current || ! cartLoaded ) {
+			return;
+		}
+		restored.current = true;
+		if ( selected || inStore || isCr ) {
+			return;
+		}
+		const held =
+			lastChoice.current === undefined
+				? liveMixed.ffl
+				: lastChoice.current;
+		const choice = restoredChoice( held, {
+			pickupLicense,
+			crEnabled,
+			pickingUp: offerPickup && prefersCollection,
+		} );
+		if ( choice === 'dealer' ) {
+			setSelected( held );
+		} else if ( choice === 'cr' ) {
+			setIsCr( true );
+			setCrLicense( held.license_number );
+			lastPushedCr.current = held.license_number;
+		} else if ( choice === 'clear' ) {
+			clearSelection();
+		}
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [ cartLoaded ] );
 
 	function onToggleCr( checked ) {
 		invalidateSearch();

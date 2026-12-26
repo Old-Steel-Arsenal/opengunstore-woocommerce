@@ -12,6 +12,7 @@ import {
 	nameFilterZip,
 	normalizeLicense,
 	pickupOffered,
+	restoredChoice,
 	rovingIndex,
 	selectionInResults,
 	shipHomeOffered,
@@ -174,4 +175,40 @@ test( 'rovingIndex: arrows wrap, Home/End jump, other keys ignored', () => {
 	assert.equal( rovingIndex( 0, 'Enter', 3 ), -1 );
 	assert.equal( rovingIndex( 0, 'ArrowDown', 0 ), -1 );
 	assert.equal( rovingIndex( -1, 'ArrowDown', 3 ), 1 );
+} );
+
+test( 'restoredChoice: a reloaded page shows the choice the server holds', () => {
+	const PICKUP = '1-11-111-01-1A-11111';
+	const page = { pickupLicense: PICKUP, crEnabled: true, pickingUp: false };
+	const dealer = {
+		license_number: '1-22-061-01-2A-12345',
+		license_name: 'ACME GUNS LLC',
+		premise_street: '123 Main St',
+	};
+	const cr = { license_number: '1-23-456-03-7C-89012', is_cr: true };
+
+	assert.equal( restoredChoice( dealer, page ), 'dealer' );
+	assert.equal( restoredChoice( cr, page ), 'cr' );
+
+	// Nothing held, or the Ship/Pickup sync selects pickup itself.
+	assert.equal( restoredChoice( null, page ), 'none' );
+	assert.equal( restoredChoice( {}, page ), 'none' );
+	assert.equal( restoredChoice( dealer, { ...page, pickingUp: true } ), 'none' );
+} );
+
+test( 'restoredChoice: a choice the page cannot show is dropped, not kept hidden', () => {
+	const PICKUP = '1-11-111-01-1A-11111';
+	const page = { pickupLicense: PICKUP, crEnabled: true, pickingUp: false };
+	const cr = { license_number: '1-23-456-03-7C-89012', is_cr: true };
+
+	// The store switched the C&R lane off.
+	assert.equal( restoredChoice( cr, { ...page, crEnabled: false } ), 'clear' );
+	// In-store pickup is held but the checkout is set to ship.
+	const pickup = { license_number: PICKUP, premise_street: '' };
+	assert.equal( restoredChoice( pickup, page ), 'clear' );
+	// The store itself, found and picked in the dealer search, is a dealer.
+	assert.equal(
+		restoredChoice( { ...pickup, premise_street: '1 Shop Rd' }, page ),
+		'dealer'
+	);
 } );

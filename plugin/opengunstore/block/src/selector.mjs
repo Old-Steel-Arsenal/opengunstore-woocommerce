@@ -158,6 +158,32 @@ export function currentMode( { inStore, isCr } ) {
 }
 
 /**
+ * How a widget that has just mounted (a reload, a re-render) shows the choice
+ * the server still holds. One this page cannot show is cleared: an order must
+ * never use a choice the shopper does not see.
+ *
+ * @param {Object|null} ffl             Cart extension `ffl`: the stored choice.
+ * @param {Object}      page
+ * @param {string}      page.pickupLicense ffl_core_in_store_pickup_license.
+ * @param {boolean}     page.crEnabled     Site's C&R switch.
+ * @param {boolean}     page.pickingUp     Pickup is offered and chosen: the
+ *                                         Ship/Pickup sync selects it itself.
+ * @return {'none'|'dealer'|'cr'|'clear'} What to do.
+ */
+export function restoredChoice( ffl, { pickupLicense, crEnabled, pickingUp } ) {
+	if ( pickingUp || ! ffl || ! ffl.license_number ) {
+		return 'none';
+	}
+	if ( ffl.is_cr ) {
+		return crEnabled ? 'cr' : 'clear';
+	}
+	// Pickup is stored as the store's own license without an address.
+	return ffl.license_number === pickupLicense && ! ffl.premise_street
+		? 'clear'
+		: 'dealer';
+}
+
+/**
  * Which sentence explains how a mixed cart ships.
  *
  * @param {Object}  s

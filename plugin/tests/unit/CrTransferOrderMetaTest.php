@@ -37,6 +37,13 @@ require_once __DIR__ . '/../../opengunstore/includes/class-order-meta.php';
 // FflCoreCrFakeProduct now lives in tests/WcStubs.php — two suites build real
 // orders with it, and one definition beats two that can drift.
 
+/** The two WC_Session calls the selection goes through. */
+final class CrTransferFakeSession {
+	public array $data = array();
+	public function get( $key, $default = null ) { return $this->data[ $key ] ?? $default; }
+	public function set( $key, $value ): void { $this->data[ $key ] = $value; }
+}
+
 final class CrTransferOrderMetaTest extends TestCase {
 
 	private const CR_NUMBER     = '1-23-456-03-7C-89012';
@@ -572,6 +579,86 @@ final class CrTransferOrderMetaTest extends TestCase {
 		$this->assertFalse( $order->meta_exists( OrderMeta::KEY_IS_CR ) );
 		$this->assertSame( 'none', $order->get_meta( OrderMeta::KEY_FFL_STATE ) );
 		$this->assertSame( array(), $this->ffl_lookup_calls() );
+	}
+
+	// ------------------------------- the choice kept in the WooCommerce session
+
+	/** Start a session holding this selection, as the widget's cart update stores it. */
+	private function choose( ?array $ffl ): void {
+		WC()->session = new CrTransferFakeSession();
+		( new OrderMeta() )->store_ffl_in_session( array( 'ffl' => $ffl ) );
+	}
+
+	/** What WooCommerce runs when a placed order empties the cart. */
+	private function empty_the_cart(): void {
+		ffl_test_reset_hooks();
+		( new OrderMeta() )->register();
+		foreach ( $GLOBALS['__ffl_test_hooks']['woocommerce_cart_emptied'] ?? array() as $hook ) {
+			( $hook['callback'] )( true );
+		}
+	}
+
+	public function test_the_next_order_does_not_reuse_the_last_ones_choice(): void {
+		$this->enable_cr();
+		$this->choose( array( 'is_cr' => true, 'license_number' => self::CR_NUMBER ) );
+		$first = $this->firearm_order();
+		( new OrderMeta() )->save_from_store_api( $first, $this->request( null ) );
+		$this->assertSame( 'cr', $first->get_meta( OrderMeta::KEY_FFL_STATE ) );
+
+		$this->empty_the_cart();
+
+		$this->expectException( \RuntimeException::class );
+		$this->expectExceptionMessage( 'You must select an FFL dealer' );
+		( new OrderMeta() )->save_from_store_api( $this->firearm_order(), $this->request( null ) );
+	}
+
+	public function test_emptying_the_cart_without_a_session_is_harmless(): void {
+		$this->empty_the_cart();
+		$this->assertNull( WC()->session );
+	}
+
+	/** A holster bought after a gun: the dealer still in the session is not its destination. */
+	public function test_an_order_with_nothing_for_a_dealer_carries_no_dealer(): void {
+		$this->choose( array( 'license_number' => self::DEALER_NUMBER, 'license_name' => 'ACME GUNS LLC', 'premise_city' => 'Dallas' ) );
+		$order = $this->accessory_order();
+		// The same draft order held a gun on an earlier attempt.
+		$order->update_meta_data( OrderMeta::KEY_LICENSE, self::DEALER_NUMBER );
+		$order->update_meta_data( OrderMeta::KEY_NAME, 'ACME GUNS LLC' );
+
+		( new OrderMeta() )->save_from_store_api( $order, $this->request( null ) );
+
+		foreach ( OrderMeta::ffl_meta_keys() as $key ) {
+			$this->assertFalse( $order->meta_exists( $key ), $key );
+		}
+		$this->assertSame( 'none', $order->get_meta( OrderMeta::KEY_FFL_STATE ) );
+	}
+
+	/** Declined as C&R, placed again with a dealer: the order is reused, the C&R mark is not. */
+	public function test_a_retry_with_a_dealer_drops_the_cr_mark(): void {
+		$this->enable_cr();
+		$order = $this->firearm_order();
+		$this->choose( array( 'is_cr' => true, 'license_number' => self::CR_NUMBER ) );
+		( new OrderMeta() )->save_from_store_api( $order, $this->request( null ) );
+		$this->assertSame( 'yes', $order->get_meta( OrderMeta::KEY_IS_CR ) );
+
+		$this->stub_dealer_lookup( '3-45-678-01-11-33333' );
+		$this->choose( array( 'license_number' => '3-45-678-01-11-33333' ) );
+		( new OrderMeta() )->save_from_store_api( $order, $this->request( null ) );
+
+		$this->assertFalse( $order->meta_exists( OrderMeta::KEY_IS_CR ) );
+		$this->assertSame( '3-45-678-01-11-33333', $order->get_meta( OrderMeta::KEY_LICENSE ) );
+		$this->assertSame( 'ffl', $order->get_meta( OrderMeta::KEY_FFL_STATE ) );
+	}
+
+	/** The checkout page has to be able to show the choice the server will use. */
+	public function test_the_cart_tells_the_page_which_choice_is_held(): void {
+		$this->assertNull( OrderMeta::store_api_data()['ffl'], 'no session' );
+		$choice = array( 'is_cr' => true, 'license_number' => self::CR_NUMBER );
+		$this->choose( $choice );
+		$this->assertSame( $choice, OrderMeta::store_api_data()['ffl'] );
+		$this->choose( null );
+		$this->assertNull( OrderMeta::store_api_data()['ffl'] );
+		$this->assertSame( array_keys( OrderMeta::store_api_ffl_schema() ), array_keys( OrderMeta::store_api_data() ), 'every declared property is answered' );
 	}
 
 	/** A5 — the ordinary dealer path, byte for byte as before plus the new signal. */
