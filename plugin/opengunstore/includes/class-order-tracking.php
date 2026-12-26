@@ -938,7 +938,9 @@ final class OrderTracking {
 		$latest  = $shipments ? $shipments[ count( $shipments ) - 1 ] : null;
 		$carrier = $latest ? self::carrier_label( (string) $latest['carrier'] ) : '';
 		$service = ( $latest && ! empty( $latest['service'] ) ) ? (string) $latest['service'] : $order->get_shipping_method();
-		$is_ffl  = $ffl_name || 'regular' !== (string) $order->get_meta( '_order_shipment_type' );
+		// An order from before the type was recorded goes by its dealer.
+		$type    = (string) $order->get_meta( '_order_shipment_type' );
+		$is_ffl  = '' === $type ? '' !== $ffl_name : 'regular_only' !== $type;
 		if ( $service && $is_ffl ) {
 			$service .= ' · Insured · Signature';
 		}
