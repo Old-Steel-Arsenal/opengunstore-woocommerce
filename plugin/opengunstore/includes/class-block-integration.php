@@ -103,23 +103,22 @@ final class BlockIntegration implements IntegrationInterface {
 	/**
 	 * Snapshot of cart classification for the runtime config.
 	 *
-	 * `fulfillment` is FulfillmentProfile::summarize_cart(): how the lines split
-	 * across store / direct / to-store lanes, the direct lane's lead time, and
-	 * whether a firearm ships direct (the widget's FDS sentence keys off it).
+	 * `fulfillment.direct_firearm`: a firearm ships from the distributor straight
+	 * to the dealer (the widget says so above the search).
 	 *
-	 * @return array{hasFirearm:bool,hasNonFirearm:bool,isMixed:bool,fulfillment:array<string,mixed>}
+	 * @return array{hasFirearm:bool,hasNonFirearm:bool,isMixed:bool,fulfillment:array{direct_firearm:bool}}
 	 */
 	private function compute_cart_meta(): array {
 		$out = array(
 			'hasFirearm'    => false,
 			'hasNonFirearm' => false,
 			'isMixed'       => false,
-			'fulfillment'   => FulfillmentProfile::summarize_cart( array() ),
+			'fulfillment'   => array( 'direct_firearm' => false ),
 		);
 		if ( ! function_exists( 'WC' ) || ! WC()->cart ) {
 			return $out;
 		}
-		$out['fulfillment'] = FulfillmentProfile::live_cart_summary();
+		$out['fulfillment']['direct_firearm'] = FulfillmentProfile::has_direct_firearm( WC()->cart->get_cart() );
 		foreach ( WC()->cart->get_cart() as $item ) {
 			$p = $item['data'] ?? null;
 			if ( ! $p instanceof \WC_Product ) {

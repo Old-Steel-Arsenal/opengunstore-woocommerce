@@ -219,82 +219,21 @@ final class FulfillmentProfileTest extends TestCase {
 
 	// ---------------------------------------------------------------- cart
 
-	private function item( string $mode, string $lead = '', bool $firearm = false, bool $ammo = false ): array {
+	private function item( string $mode, bool $firearm = false ): array {
 		return array( 'data' => new FulfillmentFakeProduct( array(
-			'_osa_fulfillment_mode'     => $mode,
-			'_osa_lead_days'            => $lead,
-			ProductMeta::KEY_FIREARM    => $firearm ? 'yes' : 'no',
-			ProductMeta::KEY_AMMUNITION => $ammo ? 'yes' : 'no',
+			'_osa_fulfillment_mode'  => $mode,
+			ProductMeta::KEY_FIREARM => $firearm ? 'yes' : 'no',
 		) ) );
 	}
 
-	public function test_a_single_lane_cart_is_one_parcel_and_says_nothing(): void {
-		$s = FulfillmentProfile::summarize_cart( array( $this->item( '' ), $this->item( '' ) ) );
-		$this->assertSame( 1, $s['parcels'] );
-		$this->assertSame( '', $s['text'] );
-
-		$only_direct = FulfillmentProfile::summarize_cart( array( $this->item( 'Direct', '3-7' ) ) );
-		$this->assertSame( 1, $only_direct['parcels'] );
-		$this->assertSame( '', $only_direct['text'] );
-	}
-
-	public function test_a_split_cart_counts_lines_per_lane_and_widens_the_lead_time(): void {
-		$s = FulfillmentProfile::summarize_cart( array(
-			$this->item( '' ),
-			$this->item( 'Direct', '3-7' ),
-			$this->item( 'Direct', '5-10' ),
-			$this->item( 'To Store' ),
-		) );
-		$this->assertSame( array( 'store' => 1, 'direct' => 2, 'to_store' => 1 ), array_intersect_key( $s, array_flip( array( 'store', 'direct', 'to_store' ) ) ) );
-		$this->assertSame( 3, $s['parcels'] );
-		$this->assertSame( array( 3, 10 ), $s['lead_days'], 'one slow item holds the whole parcel' );
-		$this->assertSame(
-			// Two direct lines may come from two houses: the count is a floor.
-			'Your order ships in at least 3 parcels: 1 item from our store; 2 items direct from our distributor (3–10 business days); 1 item shipped after it arrives at our store.',
-			$s['text']
-		);
-	}
-
-	public function test_a_lane_serving_the_dealer_and_the_shopper_is_two_parcels(): void {
-		// Store gun → FFL, store accessory → shopper, direct accessory → shopper.
-		$s = FulfillmentProfile::summarize_cart( array(
-			$this->item( '', '', true ),
-			$this->item( '' ),
-			$this->item( 'Direct', '3-7' ),
-		) );
-		$this->assertSame( 3, $s['parcels'] );
-		$this->assertSame(
-			'Your order ships in 3 parcels: 2 items from our store — to your FFL dealer and to you; 1 item direct from our distributor (3–7 business days).',
-			$s['text']
-		);
-	}
-
-	public function test_destinations_follow_the_checkout_routing_for_the_state(): void {
-		// CA sends ammunition to the FFL too: store rifle + store ammo is ONE
-		// parcel to the dealer, not "to your FFL dealer and to you".
-		$GLOBALS['__ffl_test_options']['ffl_core_compliance_states_v2'] = wp_json_encode( array( 'ammunition' => array( 'CA' ), 'all_non_firearms' => array() ) );
-		$cart = array( $this->item( '', '', true ), $this->item( '', '', false, true ), $this->item( 'Direct' ) );
-		$ca   = FulfillmentProfile::summarize_cart( $cart, 'CA' );
-		$this->assertSame( 2, $ca['parcels'] );
-		$this->assertSame( 'Your order ships in 2 parcels: 2 items from our store; 1 item direct from our distributor.', $ca['text'] );
-		$this->assertSame( 3, FulfillmentProfile::summarize_cart( $cart, 'TX' )['parcels'] );
-	}
-
-	public function test_a_destination_split_inside_one_lane_is_left_to_the_widget_notice(): void {
-		$s = FulfillmentProfile::summarize_cart( array( $this->item( 'Direct', '', true ), $this->item( 'Direct' ) ) );
-		$this->assertSame( 2, $s['parcels'] );
-		$this->assertSame( '', $s['text'] );
-	}
-
 	public function test_direct_firearm_is_flagged_only_when_a_firearm_ships_direct(): void {
-		$this->assertTrue( FulfillmentProfile::summarize_cart( array( $this->item( 'Direct', '', true ) ) )['direct_firearm'] );
-		$this->assertFalse( FulfillmentProfile::summarize_cart( array( $this->item( 'Direct', '', false ), $this->item( '', '', true ) ) )['direct_firearm'] );
+		$this->assertTrue( FulfillmentProfile::has_direct_firearm( array( $this->item( '' ), $this->item( 'Direct', true ) ) ) );
+		$this->assertFalse( FulfillmentProfile::has_direct_firearm( array( $this->item( 'Direct' ), $this->item( '', true ), $this->item( 'To Store', true ) ) ) );
 	}
 
 	public function test_non_products_in_the_cart_are_ignored(): void {
-		$s = FulfillmentProfile::summarize_cart( array( array( 'data' => null ), 'junk', $this->item( 'Direct' ) ) );
-		$this->assertSame( 1, $s['direct'] );
-		$this->assertSame( 0, $s['store'] );
+		$this->assertFalse( FulfillmentProfile::has_direct_firearm( array( array( 'data' => null ), 'junk' ) ) );
+		$this->assertTrue( FulfillmentProfile::has_direct_firearm( array( 'junk', $this->item( 'Direct', true ) ) ) );
 	}
 
 	public function test_line_restriction_row_follows_the_product_meta(): void {
