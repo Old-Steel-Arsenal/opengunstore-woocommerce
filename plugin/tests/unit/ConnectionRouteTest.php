@@ -50,6 +50,10 @@ final class ConnectionRouteTest extends TestCase {
 		HttpRecorder::reset();
 	}
 
+	protected function tearDown(): void {
+		unset( $_SERVER['REQUEST_URI'], $_POST['rest_route'] );
+	}
+
 	public function test_all_four_fields_are_required(): void {
 		foreach ( array_keys( self::GOOD ) as $field ) {
 			$body = self::GOOD;
@@ -113,6 +117,36 @@ final class ConnectionRouteTest extends TestCase {
 		$this->assertFalse( ConnectionRoute::is_ours( false ) );
 		$this->assertTrue( ConnectionRoute::is_ours( true ), "WooCommerce's own routes stay its own." );
 		unset( $_SERVER['REQUEST_URI'] );
+	}
+
+	public function test_the_route_named_in_a_query_string_authenticates_nothing_else(): void {
+		foreach (
+			array(
+				'/wp-json/wp/v2/plugins?x=/wp-json/ffl-core/v1/pos-connection',
+				'/wp-json/wp/v2/users?x=1&y=rest_route=/ffl-core/v1/pos-connection',
+				'/wp-json/wp/v2/users?x=rest_route%3D%2Fffl-core%2Fv1%2Fpos-connection',
+				'/wp-json/ffl-core/v1/pos-connection/../../../wp/v2/users',
+			) as $uri
+		) {
+			$_SERVER['REQUEST_URI'] = $uri;
+			$this->assertFalse( ConnectionRoute::is_ours( false ), $uri );
+		}
+		$_SERVER['REQUEST_URI'] = '/wp-json/ffl-core/v1/pos-connection/';
+		$this->assertTrue( ConnectionRoute::is_ours( false ), 'WordPress answers the trailing slash too.' );
+	}
+
+	/** WordPress serves rest_route from the form body, then the query string, and only then the path. */
+	public function test_our_path_with_another_rest_route_is_not_ours(): void {
+		$_SERVER['REQUEST_URI'] = '/wp-json/ffl-core/v1/pos-connection?rest_route=/wp/v2/plugins';
+		$this->assertFalse( ConnectionRoute::is_ours( false ), 'query string' );
+		$_SERVER['REQUEST_URI'] = '/wp-json/ffl-core/v1/pos-connection?rest_route[]=/ffl-core/v1/pos-connection';
+		$this->assertFalse( ConnectionRoute::is_ours( false ), 'not a route' );
+		$_SERVER['REQUEST_URI'] = '/wp-json/ffl-core/v1/pos-connection';
+		$_POST['rest_route']    = '/wp/v2/plugins';
+		$this->assertFalse( ConnectionRoute::is_ours( false ), 'form body' );
+		$_POST['rest_route'] = '/ffl-core/v1/pos-connection';
+		$this->assertTrue( ConnectionRoute::is_ours( false ) );
+		unset( $_POST['rest_route'] );
 	}
 
 	public function test_credentials_that_cannot_reach_the_pos_are_not_stored(): void {
