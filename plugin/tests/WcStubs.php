@@ -43,6 +43,16 @@ if ( ! class_exists( 'FflCoreTestCountries' ) ) {
 	}
 }
 
+if ( ! class_exists( 'FflCoreTestSession' ) ) {
+	/** Stand-in for WC_Session: the two calls production code makes. */
+	final class FflCoreTestSession {
+		/** @var array<string,mixed> */
+		public array $data = array();
+		public function get( $key, $default = null ) { return $this->data[ $key ] ?? $default; }
+		public function set( $key, $value ): void { $this->data[ $key ] = $value; }
+	}
+}
+
 if ( ! class_exists( 'FflCoreTestWc' ) ) {
 	/** Stand-in for the WooCommerce singleton returned by `WC()`. */
 	final class FflCoreTestWc {

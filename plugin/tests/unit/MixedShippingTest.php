@@ -129,6 +129,29 @@ final class MixedShippingTest extends TestCase {
 		unset( $GLOBALS['__ffl_test_options']['ffl_core_in_store_pickup_license'] );
 	}
 
+	/** WooCommerce announces the order before it charges the card, and empties the cart only once it is placed. */
+	public function test_the_ship_home_choice_survives_a_declined_card(): void {
+		$fire = static function ( string $hook ): void {
+			foreach ( $GLOBALS['__ffl_test_hooks'][ $hook ] ?? array() as $row ) {
+				( $row['callback'] )( new WC_Order() );
+			}
+		};
+		FflCoreTestWc::install( array() );
+		WC()->session = new FflCoreTestSession();
+		ffl_test_reset_hooks();
+		( new MixedShipping() )->register();
+		try {
+			MixedShipping::set_wants_home( true );
+			$fire( 'woocommerce_store_api_checkout_order_processed' );
+			$fire( 'woocommerce_checkout_order_processed' );
+			$this->assertTrue( MixedShipping::wants_home(), 'the retry ships as the page still says' );
+			$fire( 'woocommerce_cart_emptied' );
+			$this->assertFalse( MixedShipping::wants_home(), 'the next cart starts from the default' );
+		} finally {
+			FflCoreTestWc::uninstall();
+		}
+	}
+
 	public function test_only_classless_shippable_non_firearms_ride_home_from_the_store(): void {
 		$make = static fn( string $class, bool $ships, bool $gun ) => new class( $class, $ships, $gun ) extends WC_Product {
 			public function __construct( private string $c, private bool $s, private bool $g ) {}

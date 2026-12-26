@@ -52,9 +52,9 @@ final class MixedShipping {
 		add_filter( 'woocommerce_shipping_flat_rate_instance_option', array( self::class, 'flat_rate_option' ), 10, 2 );
 		add_filter( 'woocommerce_cart_shipping_packages', array( self::class, 'tag_packages' ) );
 		add_filter( 'woocommerce_shipstation_orders_controller_get_order_data', array( self::class, 'export_order_data' ), 10, 2 );
-		// Every checkout starts from the default (all to the FFL).
-		add_action( 'woocommerce_checkout_order_processed', array( self::class, 'reset_choice' ) );
-		add_action( 'woocommerce_store_api_checkout_order_processed', array( self::class, 'reset_choice' ) );
+		// The next cart starts from the default (all to the FFL). Not on order_processed:
+		// that runs before the card is charged, and a declined card is tried again.
+		add_action( 'woocommerce_cart_emptied', array( self::class, 'reset_choice' ) );
 	}
 
 	public static function reset_choice(): void {

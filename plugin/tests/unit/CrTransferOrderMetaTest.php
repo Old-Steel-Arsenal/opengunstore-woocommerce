@@ -37,13 +37,6 @@ require_once __DIR__ . '/../../opengunstore/includes/class-order-meta.php';
 // FflCoreCrFakeProduct now lives in tests/WcStubs.php — two suites build real
 // orders with it, and one definition beats two that can drift.
 
-/** The two WC_Session calls the selection goes through. */
-final class CrTransferFakeSession {
-	public array $data = array();
-	public function get( $key, $default = null ) { return $this->data[ $key ] ?? $default; }
-	public function set( $key, $value ): void { $this->data[ $key ] = $value; }
-}
-
 final class CrTransferOrderMetaTest extends TestCase {
 
 	private const CR_NUMBER     = '1-23-456-03-7C-89012';
@@ -585,7 +578,7 @@ final class CrTransferOrderMetaTest extends TestCase {
 
 	/** Start a session holding this selection, as the widget's cart update stores it. */
 	private function choose( ?array $ffl ): void {
-		WC()->session = new CrTransferFakeSession();
+		WC()->session = new FflCoreTestSession();
 		( new OrderMeta() )->store_ffl_in_session( array( 'ffl' => $ffl ) );
 	}
 
