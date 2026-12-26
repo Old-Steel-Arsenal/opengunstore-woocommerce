@@ -24,6 +24,7 @@ function wp_specialchars_decode( $s, $q = 0 ) { return htmlspecialchars_decode( 
 define( 'FLUENTCRM', 'fluentcrm' ); // the CRM-backed paths below run as with FluentCRM installed.
 define( 'MINUTE_IN_SECONDS', 60 );
 define( 'HOUR_IN_SECONDS', 3600 );
+define( 'DAY_IN_SECONDS', 86400 );
 $GLOBALS['na_options'] = array();
 
 $ffl_root = dirname( __DIR__, 2 ) . '/opengunstore/';
@@ -967,5 +968,46 @@ check(
 	array_map( 'osa_signupcoupon_mailbox', array( 'jo.hn@example.com', 'johnny@gmail.com', 'not-an-address' ) ),
 	array( 'jo.hn@example.com', 'johnny@gmail.com', 'not-an-address' )
 );
+
+// --- The mail and the timer the two customer emails below use ---
+$GLOBALS['gm_mail'] = array();
+$GLOBALS['gm_cron'] = array(); // [ seconds from now, hook, args ]
+function wp_mail( $to, $subject, $body, $headers = '' ) { $GLOBALS['gm_mail'][] = $to; return ! in_array( $to, $GLOBALS['gm_refused'] ?? array(), true ); }
+function wp_next_scheduled( $hook, $args = array() ) {
+	foreach ( $GLOBALS['gm_cron'] as $event ) { if ( array( $hook, $args ) === array( $event[1], $event[2] ) ) { return time() + $event[0]; } }
+	return false;
+}
+function wp_schedule_single_event( $ts, $hook, $args = array() ) { $GLOBALS['gm_cron'][] = array( $ts - time(), $hook, $args ); return true; }
+
+// --- Review request: only for an order that is still completed on the day ---
+require_once $ffl_root . 'includes/growth/reviews.php';
+class WC_Review_Order extends WC_Order_With_Items {
+	public $status = 'completed';
+	public $sent   = '';
+	public function has_status( $s ) { return in_array( $this->status, (array) $s, true ); }
+	public function get_meta( $k ) { return OSA_REVIEW_SENT_META === $k ? $this->sent : parent::get_meta( $k ); }
+	public function update_meta_data( $k, $v ) { $this->sent = $v; }
+	public function save() {}
+	public function get_billing_email() { return 'jane@example.com'; }
+	public function get_billing_first_name() { return 'Jane'; }
+}
+function apply_filters( $tag, $value ) { return $value; }
+function wc_get_order( $id ) { return $GLOBALS['gm_orders'][ $id ] ?? false; }
+$GLOBALS['na_options']['ffl_core_growth_brand'] = array( 'review_url' => 'https://g.page/r/example/review' );
+$order = $GLOBALS['gm_orders'][61] = new WC_Review_Order( 61 );
+osa_review_schedule( 61 );
+check( 'review request: a completed order gets one, 7 days on', $GLOBALS['gm_cron'], array( array( 7 * DAY_IN_SECONDS, 'osa_review_send', array( 61 ) ) ) );
+foreach ( array( 'refunded', 'cancelled', 'processing' ) as $status ) {
+	$order->status = $status;
+	osa_review_send_email( 61 );
+	check( "review request: not sent once the order is {$status}, and not marked as sent", array( $GLOBALS['gm_mail'], $order->sent ), array( array(), '' ) );
+}
+$order->status      = 'completed';
+$GLOBALS['gm_cron'] = array(); // WordPress took the event off when it ran.
+osa_review_schedule( 61 );
+osa_review_send_email( 61 );
+osa_review_send_email( 61 );
+check( 'review request: completed again, it is scheduled again and sent once', array( count( $GLOBALS['gm_cron'] ), $GLOBALS['gm_mail'], $order->sent ), array( 1, array( 'jane@example.com' ), '2026-11-07 12:00:00' ) );
+unset( $GLOBALS['na_options']['ffl_core_growth_brand'] );
 
 echo json_encode( $GLOBALS['checks'], JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE ), "\n";
