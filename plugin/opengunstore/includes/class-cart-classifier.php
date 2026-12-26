@@ -50,18 +50,12 @@ final class CartClassifier {
 		);
 	}
 
+	/**
+	 * Only a firearm goes to a dealer. A state that may not receive an item is
+	 * blocked by the product's restricted states (RestrictedStatesGuard).
+	 */
 	public function item_requires_ffl( \WC_Product $product, string $ship_state ): bool {
-		if ( ProductMeta::is_firearm( $product ) ) {
-			return true;
-		}
-		$compliance = $this->get_compliance_states();
-		if ( ProductMeta::is_ammunition( $product ) && in_array( $ship_state, $compliance['ammunition'] ?? array(), true ) ) {
-			return true;
-		}
-		if ( in_array( $ship_state, $compliance['all_non_firearms'] ?? array(), true ) ) {
-			return true;
-		}
-		return false;
+		return ProductMeta::is_firearm( $product );
 	}
 
 	private function shipment_type( array $ffl, array $regular ): string {
@@ -72,25 +66,5 @@ final class CartClassifier {
 			return 'ffl_only';
 		}
 		return 'regular_only';
-	}
-
-	private function get_compliance_states(): array {
-		$raw = get_option( 'ffl_core_compliance_states_v2', '' );
-		if ( is_string( $raw ) && $raw !== '' ) {
-			$decoded = json_decode( $raw, true );
-			if ( is_array( $decoded ) ) {
-				return $decoded;
-			}
-		}
-		$alt = get_option( 'ffl_core_compliance_states', array() );
-		$bucket = array( 'ammunition' => array(), 'all_non_firearms' => array() );
-		if ( is_array( $alt ) ) {
-			foreach ( $alt as $row ) {
-				if ( isset( $row['code'], $row['type'] ) && isset( $bucket[ $row['type'] ] ) ) {
-					$bucket[ $row['type'] ][] = $row['code'];
-				}
-			}
-		}
-		return $bucket;
 	}
 }

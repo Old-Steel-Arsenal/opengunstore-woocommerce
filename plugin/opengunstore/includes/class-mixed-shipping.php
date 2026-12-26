@@ -118,10 +118,7 @@ final class MixedShipping {
 
 	/**
 	 * Pure over the products: mixed = something must go to the FFL and
-	 * something need not; eligible for "ship home" = mixed and every FFL-bound
-	 * item is a firearm. A non-firearm the shopper's state routes to an FFL
-	 * (ammunition in a compliance state) makes the order all-FFL: a drop-ship
-	 * leg carries one address, so it could not be kept away from their door.
+	 * something need not, so the rest is eligible for "ship home".
 	 *
 	 * `ffl`: something goes to the dealer, so under mode "always" the whole
 	 * order is redirected there unless it may go home. Items that ship
@@ -134,20 +131,18 @@ final class MixedShipping {
 		$classifier = new CartClassifier();
 		$ffl        = false;
 		$free       = false;
-		$ffl_other  = false;
 		foreach ( $products as $product ) {
 			if ( method_exists( $product, 'needs_shipping' ) && ! $product->needs_shipping() ) {
 				continue;
 			}
 			if ( $classifier->item_requires_ffl( $product, $state ) ) {
-				$ffl       = true;
-				$ffl_other = $ffl_other || ! ProductMeta::is_firearm( $product );
+				$ffl = true;
 			} else {
 				$free = true;
 			}
 		}
 		$mixed = $ffl && $free;
-		return array( 'ffl' => $ffl, 'mixed' => $mixed, 'eligible' => $mixed && ! $ffl_other );
+		return array( 'ffl' => $ffl, 'mixed' => $mixed, 'eligible' => $mixed );
 	}
 
 	/** Non-firearm items actually go home: eligible and chosen. */

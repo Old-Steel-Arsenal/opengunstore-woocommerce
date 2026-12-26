@@ -99,8 +99,7 @@ final class MixedShippingTest extends TestCase {
 		$this->assertTrue( MixedShipping::ffl_rate_applies( array( 'mixed' => true, 'eligible' => false ), true ) );
 	}
 
-	public function test_classify_blocks_home_when_a_non_firearm_must_go_to_an_ffl(): void {
-		$GLOBALS['__ffl_test_options']['ffl_core_compliance_states_v2'] = json_encode( array( 'ammunition' => array( 'CA' ), 'all_non_firearms' => array() ) );
+	public function test_only_a_firearm_goes_to_an_ffl_whatever_the_state(): void {
 		$gun  = new FflCoreCrFakeProduct( array( '_firearm_product' => 'yes' ), 1 );
 		$ammo = new FflCoreCrFakeProduct( array( '_ammunition_product' => 'yes' ), 2 );
 		$mag  = new FflCoreCrFakeProduct( array(), 3 );
@@ -108,7 +107,7 @@ final class MixedShippingTest extends TestCase {
 		$yes = array( 'ffl' => true, 'mixed' => true, 'eligible' => true );
 		$this->assertSame( $yes, MixedShipping::classify( array( $gun, $mag ), 'TX' ) );
 		$this->assertSame( $yes, MixedShipping::classify( array( $gun, $ammo, $mag ), 'TX' ) );
-		$this->assertSame( array( 'ffl' => true, 'mixed' => true, 'eligible' => false ), MixedShipping::classify( array( $gun, $ammo, $mag ), 'CA' ) );
+		$this->assertSame( $yes, MixedShipping::classify( array( $gun, $ammo, $mag ), 'CA' ) );
 		$this->assertSame( array( 'ffl' => false, 'mixed' => false, 'eligible' => false ), MixedShipping::classify( array( $mag ), 'TX' ) );
 		// A service ships nowhere: gun + service is not a mixed shipment.
 		$service = new class() extends WC_Product {
@@ -117,7 +116,6 @@ final class MixedShippingTest extends TestCase {
 			public function needs_shipping(): bool { return false; }
 		};
 		$this->assertSame( array( 'ffl' => true, 'mixed' => false, 'eligible' => false ), MixedShipping::classify( array( $gun, $service ), 'TX' ) );
-		unset( $GLOBALS['__ffl_test_options']['ffl_core_compliance_states_v2'] );
 	}
 
 	public function test_pickup_and_cr_never_ship_home(): void {
