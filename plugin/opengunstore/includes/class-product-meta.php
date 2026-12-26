@@ -37,7 +37,7 @@ final class ProductMeta {
 			array(
 				'id'          => self::KEY_AMMUNITION,
 				'label'       => __( 'Is Ammunition', 'opengunstore' ),
-				'description' => __( 'Check if this is ammunition (affects state compliance rules).', 'opengunstore' ),
+				'description' => __( 'Check if this is ammunition. Used for the shipping rate only: it does not limit or reroute a sale by state.', 'opengunstore' ),
 			)
 		);
 	}
