@@ -293,7 +293,7 @@ function update_option( $k, $v ) { $GLOBALS['na_options'][ $k ] = $v; return tru
 function delete_option( $k ) { unset( $GLOBALS['na_options'][ $k ] ); return true; }
 function wp_parse_id_list( $l ) { return array_values( array_unique( array_map( 'intval', (array) $l ) ) ); }
 function get_post_status( $id ) { return 'publish'; }
-function wc_get_product( $id ) { return new WC_Product( $id, '100.00' ); }
+function wc_get_product( $id ) { return $GLOBALS['gm_products'][ $id ] ?? new WC_Product( $id, '100.00' ); }
 class WC_Product_In_Stock extends WC_Product { public function is_in_stock() { return true; } }
 $GLOBALS['na_meta'] = array( 31 => 'Direct', 32 => 'To Store', 33 => '', 35 => ' Direct ' );
 check( 'drop-ship: Direct and To Store are drop-ship', array( osa_na_is_drop_ship( 31 ), osa_na_is_drop_ship( 32 ), osa_na_is_drop_ship( 35 ) ), array( true, true, true ) );
@@ -1009,5 +1009,51 @@ osa_review_send_email( 61 );
 osa_review_send_email( 61 );
 check( 'review request: completed again, it is scheduled again and sent once', array( count( $GLOBALS['gm_cron'] ), $GLOBALS['gm_mail'], $order->sent ), array( 1, array( 'jane@example.com' ), '2026-11-07 12:00:00' ) );
 unset( $GLOBALS['na_options']['ffl_core_growth_brand'] );
+
+// --- Back in stock: the whole waitlist hears once, 50 to a run ---
+eval( 'function FluentCrmApi( $k ) { return null; }' ); // declared here only: the sections above run without it
+eval( 'namespace FluentCrm\\App\\Models;
+class Subscriber {
+	public static $rows = array();
+	public static function find( $id ) { return self::$rows[ $id ] ?? null; }
+}
+class SubscriberNote {
+	public static $rows = array();
+	public $subscriber_id, $description, $saves = 0;
+	public function __construct( $sid, $description ) { $this->subscriber_id = $sid; $this->description = $description; self::$rows[] = $this; }
+	public function save() { $this->saves++; }
+	public static function where( ...$a ) {
+		return new class() {
+			public function where( ...$a ) { return $this; }
+			public function get() { return array_values( array_filter( SubscriberNote::$rows, fn( $n ) => false === strpos( $n->description, "[Notified " ) ) ); }
+		};
+	}
+}' );
+$GLOBALS['gm_products'] = array( 71 => new WC_Product_In_Stock( 71, '30.00', 'AK magazine' ) );
+$GLOBALS['gm_cron']     = array();
+$GLOBALS['gm_mail']     = array();
+foreach ( range( 1, 80 ) as $i ) {
+	\FluentCrm\App\Models\Subscriber::$rows[ $i ] = (object) array( 'id' => $i, 'email' => "c{$i}@example.com", 'first_name' => '', 'status' => 3 === $i ? 'unsubscribed' : 'subscribed' );
+	new \FluentCrm\App\Models\SubscriberNote( $i, 'Asked about: AK magazine (#71) — https://example.test/p/71' );
+}
+new \FluentCrm\App\Models\SubscriberNote( 1, 'Asked about: AK magazine (#71) — https://example.test/p/71' ); // sent the form twice
+$other = new \FluentCrm\App\Models\SubscriberNote( 1, 'Asked about: Holster (#72) — https://example.test/p/72' );
+$GLOBALS['gm_refused'] = array( 'c80@example.com' );
+
+osa_bis_run( 71 );
+check( 'back in stock: the first run mails 50 and schedules the rest 10 minutes on', array( count( $GLOBALS['gm_mail'] ), $GLOBALS['gm_cron'] ), array( 50, array( array( OSA_BIS_DELAY, 'osa_bis_notify', array( 71 ) ) ) ) );
+$GLOBALS['gm_cron'] = array(); // WordPress takes the event off, then runs it.
+osa_bis_run( 71 );
+check( 'back in stock: the second run mails the others, nobody twice, and schedules nothing more', array( count( $GLOBALS['gm_mail'] ), count( array_unique( $GLOBALS['gm_mail'] ) ), $GLOBALS['gm_cron'] ), array( 79, 79, array() ) );
+osa_bis_run( 71 );
+check( 'back in stock: later runs try only the address the mailer refused', array_slice( $GLOBALS['gm_mail'], 79 ), array( 'c80@example.com' ) );
+check( 'back in stock: a request for another product stays open', array( $other->saves, strpos( $other->description, '[Notified ' ) ), array( 0, false ) );
+
+$GLOBALS['gm_cron'] = array();
+$GLOBALS['gm_mail'] = array();
+foreach ( \FluentCrm\App\Models\SubscriberNote::$rows as $n ) { $n->description = strtok( $n->description, "\n" ); }
+\FluentCrm\App\Models\SubscriberNote::$rows = array_slice( \FluentCrm\App\Models\SubscriberNote::$rows, 3, 50 );
+osa_bis_run( 71 );
+check( 'back in stock: a list of exactly 50 needs no second run', array( count( $GLOBALS['gm_mail'] ), $GLOBALS['gm_cron'] ), array( 50, array() ) );
 
 echo json_encode( $GLOBALS['checks'], JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE ), "\n";
