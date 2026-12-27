@@ -4,7 +4,7 @@ Tags: woocommerce, ffl, firearms, checkout
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 1.6.1
+Stable tag: 1.6.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -22,6 +22,14 @@ OpenGunstore adds what a firearms dealer needs to a WooCommerce store: shoppers 
 Both are U.S. government public data.
 
 == Changelog ==
+
+= 1.6.2 =
+* Security: a WooCommerce REST key signs a request in only on the plugin's own POS routes.
+* Checkout: an order whose card Payroc declines is marked failed at the block checkout too, and its stock is freed.
+* Checkout: the dealer choice is cleared with the cart, and the page shows the dealer the server holds. The ship-home choice stays until the order is placed.
+* Checkout: only firearms are sent to a dealer. The ammunition checkbox says what it does.
+* Orders: a paid order waiting for stock shows as waiting, not as unpaid. A parcel is called insured with signature only when it holds a firearm.
+* Email: a back-in-stock notice reaches the whole waiting list, 50 emails to a run. A review is asked for only while the order is still completed.
 
 = 1.6.1 =
 * Products: a post is listed as a "Buyer's guide" on a product page only when its title names that product's brand or model, not whenever it links to the product.

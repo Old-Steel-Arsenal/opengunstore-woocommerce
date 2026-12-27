@@ -8,6 +8,9 @@ declare( strict_types=1 );
 
 use PHPUnit\Framework\TestCase;
 
+require_once __DIR__ . '/../WcStubs.php';
+require_once __DIR__ . '/../../opengunstore/includes/class-product-meta.php';
+require_once __DIR__ . '/../../opengunstore/includes/class-cart-classifier.php';
 require_once __DIR__ . '/../../opengunstore/includes/class-order-meta.php';
 require_once __DIR__ . '/../../opengunstore/includes/class-order-tracking.php';
 
@@ -37,10 +40,23 @@ final class OrderTrackingStaleOrder extends \WC_Order {
 	}
 }
 
+/** An order with the two dates the board reads. */
+final class OrderTrackingBoardOrder extends \WC_Order {
+	public function __construct( string $status, private bool $paid ) { $this->id = 8; $this->status = $status; }
+	public function get_date_paid() { return $this->paid ? new \DateTime( '2026-01-05' ) : null; }
+	public function get_date_completed() { return null; }
+	public function get_order_number(): string { return '8'; }
+}
+
+/** An order with the shipping method the carrier line falls back to. */
+final class OrderTrackingMethodOrder extends \WC_Order {
+	public function get_shipping_method(): string { return 'USPS Ground'; }
+}
+
 final class OrderTrackingShipmentsTest extends TestCase {
 
 	protected function tearDown(): void {
-		unset( $GLOBALS['wpdb'] );
+		unset( $GLOBALS['wpdb'], $GLOBALS['__ffl_test_options'][ OrderTracking::OPTION_API ] );
 	}
 
 	protected function setUp(): void {
@@ -200,5 +216,85 @@ final class OrderTrackingShipmentsTest extends TestCase {
 		$this->assertSame( 'Ship To', $to['label'] );
 		$this->assertSame( 'Jane Roe', $to['name'] );
 		$this->assertSame( 'Dallas, TX 75201', $to['city'] );
+	}
+
+	// --- the carrier line ---------------------------------------------------
+
+	/** The Shipping panel of an order holding these products, typed as checkout types it. */
+	private function shipping_panel( array $products, string $dealer = '' ): string {
+		$o = new OrderTrackingMethodOrder();
+		foreach ( $products as $product ) {
+			$o->items[] = new \WC_Order_Item_Product( $product, 'Item' );
+		}
+		if ( $products ) {
+			$o->update_meta_data( '_order_shipment_type', ( new \FflCore\CartClassifier() )->classify_order( $o )['shipment_type'] );
+		}
+		if ( $dealer ) {
+			$o->update_meta_data( OrderMeta::KEY_NAME, $dealer );
+		}
+		ob_start();
+		( new \ReflectionMethod( OrderTracking::class, 'render_shipping' ) )->invoke( null, $o, array() );
+		return (string) ob_get_clean();
+	}
+
+	public function test_only_a_firearm_parcel_is_called_insured_with_signature(): void {
+		$gun     = new FflCoreCrFakeProduct( array( \FflCore\ProductMeta::KEY_FIREARM => 'yes' ) );
+		$holster = new FflCoreCrFakeProduct( array(), 7, 'Holster' );
+
+		$this->assertStringContainsString( 'USPS Ground · Insured · Signature', $this->shipping_panel( array( $gun ) ), 'C&R: no dealer name' );
+		$this->assertStringContainsString( 'USPS Ground · Insured · Signature', $this->shipping_panel( array( $gun, $holster ), 'Lone Star Arms' ) );
+
+		$accessory = $this->shipping_panel( array( $holster ) );
+		$this->assertStringContainsString( 'USPS Ground', $accessory );
+		$this->assertStringNotContainsString( 'Insured', $accessory );
+		// A dealer left on the order by an earlier purchase does not change what was bought.
+		$this->assertStringNotContainsString( 'Insured', $this->shipping_panel( array( $holster ), 'Lone Star Arms' ) );
+	}
+
+	public function test_an_order_without_a_recorded_type_goes_by_its_dealer(): void {
+		$this->assertStringNotContainsString( 'Insured', $this->shipping_panel( array() ) );
+		$this->assertStringContainsString( 'Insured · Signature', $this->shipping_panel( array(), 'Lone Star Arms' ) );
+	}
+
+	// --- the board's status line --------------------------------------------
+
+	/** @param array<int,array<string,mixed>> $shipments */
+	private function board( string $status, bool $paid, array $shipments = array() ): array {
+		return ( new \ReflectionMethod( OrderTracking::class, 'board_state' ) )->invoke( null, new OrderTrackingBoardOrder( $status, $paid ), $shipments );
+	}
+
+	public function test_a_paid_order_waiting_for_stock_is_never_asked_to_pay(): void {
+		$state = $this->board( 'awaiting-stock', true );
+		$this->assertSame( 'Waiting for Stock', $state['badge'] );
+		$this->assertSame( 2, $state['current'], 'past Paid, like an order being prepared' );
+		$this->assertStringNotContainsStringIgnoringCase( 'payment', $state['est'] );
+	}
+
+	public function test_waiting_for_stock_outlasts_a_parcel_already_delivered(): void {
+		// The distributor's parcel arrived; the ship-to-store item has not.
+		$state = $this->board( 'awaiting-stock', true, array( array( 'number' => '1Z9', 'ts' => 5, 'status' => 'delivered', 'delivered_ts' => 9 ) ) );
+		$this->assertSame( 'Waiting for Stock', $state['badge'] );
+		$this->assertFalse( $state['done'] );
+	}
+
+	public function test_only_an_unpaid_order_is_told_to_complete_payment(): void {
+		$this->assertSame( 'Awaiting Payment', $this->board( 'pending', false )['badge'] );
+		$this->assertSame( 'Awaiting Payment', $this->board( 'some-plugin-status', false )['badge'] );
+
+		$state = $this->board( 'some-plugin-status', true );
+		$this->assertSame( array( 1, 'Received', '' ), array( $state['current'], $state['badge'], $state['est'] ) );
+
+		$this->assertSame( 'Preparing', $this->board( 'processing', true )['badge'] );
+	}
+
+	public function test_shipments_are_looked_up_while_waiting_for_stock(): void {
+		$GLOBALS['__ffl_test_options'][ OrderTracking::OPTION_API ] = array( 'key' => 'k', 'secret' => 's' );
+		$lookup = new \ReflectionMethod( OrderTracking::class, 'api_shipments' );
+		foreach ( array( 'awaiting-stock' => 1, 'pending' => 0 ) as $status => $calls ) {
+			$GLOBALS['__ffl_test_transients'] = array();
+			\FflCore\Tests\HttpRecorder::reset();
+			$lookup->invoke( null, new OrderTrackingBoardOrder( $status, true ) );
+			$this->assertCount( $calls, \FflCore\Tests\HttpRecorder::$calls, $status );
+		}
 	}
 }

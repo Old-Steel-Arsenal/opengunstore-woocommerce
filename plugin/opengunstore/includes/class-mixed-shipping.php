@@ -52,9 +52,9 @@ final class MixedShipping {
 		add_filter( 'woocommerce_shipping_flat_rate_instance_option', array( self::class, 'flat_rate_option' ), 10, 2 );
 		add_filter( 'woocommerce_cart_shipping_packages', array( self::class, 'tag_packages' ) );
 		add_filter( 'woocommerce_shipstation_orders_controller_get_order_data', array( self::class, 'export_order_data' ), 10, 2 );
-		// Every checkout starts from the default (all to the FFL).
-		add_action( 'woocommerce_checkout_order_processed', array( self::class, 'reset_choice' ) );
-		add_action( 'woocommerce_store_api_checkout_order_processed', array( self::class, 'reset_choice' ) );
+		// The next cart starts from the default (all to the FFL). Not on order_processed:
+		// that runs before the card is charged, and a declined card is tried again.
+		add_action( 'woocommerce_cart_emptied', array( self::class, 'reset_choice' ) );
 	}
 
 	public static function reset_choice(): void {
@@ -118,10 +118,7 @@ final class MixedShipping {
 
 	/**
 	 * Pure over the products: mixed = something must go to the FFL and
-	 * something need not; eligible for "ship home" = mixed and every FFL-bound
-	 * item is a firearm. A non-firearm the shopper's state routes to an FFL
-	 * (ammunition in a compliance state) makes the order all-FFL: a drop-ship
-	 * leg carries one address, so it could not be kept away from their door.
+	 * something need not, so the rest is eligible for "ship home".
 	 *
 	 * `ffl`: something goes to the dealer, so under mode "always" the whole
 	 * order is redirected there unless it may go home. Items that ship
@@ -134,20 +131,18 @@ final class MixedShipping {
 		$classifier = new CartClassifier();
 		$ffl        = false;
 		$free       = false;
-		$ffl_other  = false;
 		foreach ( $products as $product ) {
 			if ( method_exists( $product, 'needs_shipping' ) && ! $product->needs_shipping() ) {
 				continue;
 			}
 			if ( $classifier->item_requires_ffl( $product, $state ) ) {
-				$ffl       = true;
-				$ffl_other = $ffl_other || ! ProductMeta::is_firearm( $product );
+				$ffl = true;
 			} else {
 				$free = true;
 			}
 		}
 		$mixed = $ffl && $free;
-		return array( 'ffl' => $ffl, 'mixed' => $mixed, 'eligible' => $mixed && ! $ffl_other );
+		return array( 'ffl' => $ffl, 'mixed' => $mixed, 'eligible' => $mixed );
 	}
 
 	/** Non-firearm items actually go home: eligible and chosen. */

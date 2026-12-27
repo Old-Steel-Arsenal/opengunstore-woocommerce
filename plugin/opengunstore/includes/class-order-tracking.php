@@ -40,6 +40,8 @@ final class OrderTracking {
 	public const BLOCK     = 'osa/order-tracking';
 
 	public const OPTION_API     = 'osa_shipstation_api';
+	/** ShipstationLanes::STATUS, named here because that module can be off. */
+	private const STATUS_WAITING = 'awaiting-stock';
 	public const META_SHIPMENTS = '_osa_shipments';
 	public const META_DELIVERED = '_osa_delivered';
 
@@ -315,7 +317,7 @@ final class OrderTracking {
 		if ( ! $creds ) {
 			return null;
 		}
-		if ( ! in_array( $order->get_status(), array( 'processing', 'completed', 'ffl-required' ), true ) ) {
+		if ( ! in_array( $order->get_status(), array( 'processing', self::STATUS_WAITING, 'completed', 'ffl-required' ), true ) ) {
 			return null;
 		}
 
@@ -606,7 +608,8 @@ final class OrderTracking {
 					$est_ts        = max( $est_ts, (int) ( $s['est_ts'] ?? 0 ) );
 				}
 			}
-			if ( ! $all_delivered ) {
+			// Waiting for stock: a distributor's parcel may have arrived, the rest has not shipped.
+			if ( ! $all_delivered || self::STATUS_WAITING === $status ) {
 				$delivered_ts = 0;
 			}
 		}
@@ -663,6 +666,10 @@ final class OrderTracking {
 			$state['current'] = 2;
 			$state['badge']   = __( 'Preparing', 'opengunstore' );
 			$state['est']     = __( 'Ships in 1–2 business days', 'opengunstore' );
+		} elseif ( self::STATUS_WAITING === $status ) {
+			$state['current'] = 2;
+			$state['badge']   = __( 'Waiting for Stock', 'opengunstore' );
+			$state['est']     = __( 'Ships after your items arrive at our store', 'opengunstore' );
 		} elseif ( 'ffl-required' === $status ) {
 			$state['current'] = 2;
 			$state['badge']   = __( 'Action Needed', 'opengunstore' );
@@ -671,6 +678,8 @@ final class OrderTracking {
 			$state['current'] = 1;
 			$state['badge']   = __( 'On Hold', 'opengunstore' );
 			$state['est']     = __( 'Awaiting payment confirmation', 'opengunstore' );
+		} elseif ( $paid_date ) { // A status we do not know, already paid.
+			$state['current'] = 1;
 		} else { // pending & anything unknown.
 			$state['current'] = 1;
 			$state['badge']   = __( 'Awaiting Payment', 'opengunstore' );
@@ -929,7 +938,9 @@ final class OrderTracking {
 		$latest  = $shipments ? $shipments[ count( $shipments ) - 1 ] : null;
 		$carrier = $latest ? self::carrier_label( (string) $latest['carrier'] ) : '';
 		$service = ( $latest && ! empty( $latest['service'] ) ) ? (string) $latest['service'] : $order->get_shipping_method();
-		$is_ffl  = $ffl_name || 'regular' !== (string) $order->get_meta( '_order_shipment_type' );
+		// An order from before the type was recorded goes by its dealer.
+		$type    = (string) $order->get_meta( '_order_shipment_type' );
+		$is_ffl  = '' === $type ? '' !== $ffl_name : 'regular_only' !== $type;
 		if ( $service && $is_ffl ) {
 			$service .= ' · Insured · Signature';
 		}

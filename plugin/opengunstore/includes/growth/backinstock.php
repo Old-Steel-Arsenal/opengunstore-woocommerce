@@ -29,7 +29,7 @@ if ( ! defined( 'OSA_BIS_DELAY' ) ) {
 	define( 'OSA_BIS_DELAY', 10 * MINUTE_IN_SECONDS ); // settle window before notifying.
 }
 if ( ! defined( 'OSA_BIS_MAX_SENDS' ) ) {
-	define( 'OSA_BIS_MAX_SENDS', 50 ); // per-run safety cap.
+	define( 'OSA_BIS_MAX_SENDS', 50 ); // per-run cap; the next run takes the rest.
 }
 
 /* -------------------------------------------------------------------------
@@ -71,8 +71,9 @@ function osa_bis_run( $product_id ) {
 	}
 
 	$sent = 0;
-	foreach ( $matches as $subscriber_id => $note ) {
+	foreach ( $matches as $subscriber_id => $notes ) {
 		if ( $sent >= OSA_BIS_MAX_SENDS ) {
+			osa_bis_on_stock_status( $product->get_id(), 'instock', $product ); // the rest of the list
 			break;
 		}
 		try {
@@ -91,9 +92,11 @@ function osa_bis_run( $product_id ) {
 
 			if ( wp_mail( $contact->email, $subject, $body, $headers ) ) {
 				$sent++;
-				// Idempotent — never alert the same request twice.
-				$note->description .= "\n[Notified " . current_time( 'Y-m-d H:i' ) . ' — product #' . $product->get_id() . ']';
-				$note->save();
+				// Idempotent — one email answers every request this contact made.
+				foreach ( $notes as $note ) {
+					$note->description .= "\n[Notified " . current_time( 'Y-m-d H:i' ) . ' — product #' . $product->get_id() . ']';
+					$note->save();
+				}
 			}
 		} catch ( \Throwable $e ) { /* non-fatal — keep processing the list. */ }
 	}
@@ -101,8 +104,8 @@ function osa_bis_run( $product_id ) {
 
 /* -------------------------------------------------------------------------
  * 3) Note-based matching. New notes carry "(#{id})"; legacy notes are
- *    matched by permalink, then by a strict name prefix. One note (the
- *    first un-notified match) per subscriber.
+ *    matched by permalink, then by a strict name prefix. Returns
+ *    subscriber id => every un-notified match.
  * ---------------------------------------------------------------------- */
 function osa_bis_match_notes( $product ) {
 	if ( ! class_exists( '\FluentCrm\App\Models\SubscriberNote' ) ) {
@@ -130,8 +133,8 @@ function osa_bis_match_notes( $product ) {
 				continue;
 			}
 			$sid = (int) $note->subscriber_id;
-			if ( $sid && ! isset( $matches[ $sid ] ) ) {
-				$matches[ $sid ] = $note;
+			if ( $sid ) {
+				$matches[ $sid ][] = $note;
 			}
 		}
 	} catch ( \Throwable $e ) {

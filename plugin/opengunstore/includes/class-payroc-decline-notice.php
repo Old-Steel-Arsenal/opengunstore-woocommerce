@@ -91,6 +91,24 @@ final class PayrocDeclineNotice {
 	}
 
 	/**
+	 * Whether Payroc says outright that no charge was made. Anything else, above
+	 * all a response it could not verify, is for a person to check.
+	 *
+	 * @param array<int,string> $messages Raw error notices.
+	 */
+	private static function not_charged( array $messages ): bool {
+		$declined = false;
+		foreach ( $messages as $raw ) {
+			$text = trim( wp_strip_all_tags( $raw ) );
+			if ( str_contains( $text, 'INVALID RESPONSE HASH' ) ) {
+				return false;
+			}
+			$declined = $declined || str_starts_with( $text, 'PAYMENT DECLINED!' ) || str_starts_with( $text, 'AN ERROR OCCURED!' );
+		}
+		return $declined;
+	}
+
+	/**
 	 * Called when Payroc returned null: rewrite the queued error notices, note
 	 * the order for staff, log it. Card data is masked before it is stored.
 	 *
@@ -104,6 +122,7 @@ final class PayrocDeclineNotice {
 				$messages[] = $raw;
 			}
 		}
+		$not_charged = self::not_charged( $messages );
 		if ( ! $messages ) {
 			// Should not happen, but the shopper still needs to hear something.
 			$messages[] = 'AN ERROR OCCURED! Your transaction was not processed. Error details: ';
@@ -137,6 +156,9 @@ final class PayrocDeclineNotice {
 		if ( function_exists( 'wc_get_logger' ) ) {
 			$id = is_object( $order ) && method_exists( $order, 'get_id' ) ? $order->get_id() : 0;
 			wc_get_logger()->log( 'warning', 'Order ' . $id . ': ' . $summary, array( 'source' => self::LOG_SOURCE ) );
+		}
+		if ( $not_charged && is_object( $order ) && method_exists( $order, 'get_id' ) ) {
+			FailedCheckout::decline( $order->get_id() );
 		}
 
 		return array( 'result' => 'failure' );

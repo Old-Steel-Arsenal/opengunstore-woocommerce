@@ -67,6 +67,10 @@ function osa_review_send_email( $order_id ) {
 	if ( $order->get_meta( OSA_REVIEW_SENT_META ) ) {
 		return; // idempotent guard.
 	}
+	// Refunded, cancelled or reopened since: completing it again schedules a new request.
+	if ( ! $order->has_status( 'completed' ) ) {
+		return;
+	}
 
 	$email = $order->get_billing_email();
 	if ( ! is_email( $email ) || '' === osa_review_google_url() ) {

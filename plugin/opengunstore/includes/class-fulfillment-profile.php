@@ -60,43 +60,6 @@ final class FulfillmentProfile {
 		);
 	}
 
-	/**
-	 * summarize_cart() for the live cart, computed once per request per cart
-	 * state: the block config, the FFL widget, the parcels notice and the PO Box
-	 * guard all ask during one page render, and the answer cannot change
-	 * between them unless the cart did (keyed on WooCommerce's own cart hash).
-	 *
-	 * @return array<string,mixed>
-	 */
-	public static function live_cart_summary(): array {
-		static $memo = array();
-		if ( ! function_exists( 'WC' ) || ! is_object( WC() ) || empty( WC()->cart ) || ! method_exists( WC()->cart, 'get_cart' ) ) {
-			return self::summarize_cart( array() );
-		}
-		$cart  = WC()->cart;
-		$state = self::customer_ship_state();
-		$hash  = method_exists( $cart, 'get_cart_hash' ) ? (string) $cart->get_cart_hash() : '';
-		if ( '' === $hash ) {
-			return self::summarize_cart( $cart->get_cart(), $state );
-		}
-		// The destination state decides which lines go to the FFL, so it is
-		// part of the answer's identity alongside the cart contents.
-		$key = $hash . '|' . $state;
-		if ( ! isset( $memo[ $key ] ) ) {
-			$memo = array( $key => self::summarize_cart( $cart->get_cart(), $state ) );
-		}
-		return $memo[ $key ];
-	}
-
-	/** The customer's shipping state as entered so far (billing as the fallback), or ''. */
-	private static function customer_ship_state(): string {
-		$customer = isset( WC()->customer ) && is_object( WC()->customer ) ? WC()->customer : null;
-		if ( null === $customer || ! method_exists( $customer, 'get_shipping_state' ) ) {
-			return '';
-		}
-		return (string) ( $customer->get_shipping_state() ?: ( method_exists( $customer, 'get_billing_state' ) ? $customer->get_billing_state() : '' ) );
-	}
-
 	/** @return array{mode:string,restricted_states:array<int,string>,lead_days:null,in_stock:bool,preorder:bool,preorder_eta:null} */
 	public static function empty(): array {
 		return array(
@@ -184,8 +147,7 @@ final class FulfillmentProfile {
 	 *
 	 * The lead time is the distributor's DROP-SHIP window, so only a direct
 	 * line carries it — a to-store unit adds inbound freight, receiving and our
-	 * own reship, which that number does not describe (summarize_cart applies
-	 * it to the direct lane alone for the same reason).
+	 * own reship, which that number does not describe.
 	 *
 	 * A pre-order replaces the lane sentence: that is the promise that matters
 	 * for a unit we have not received yet.
@@ -269,128 +231,22 @@ final class FulfillmentProfile {
 	// ---------------------------------------------------------------- cart
 
 	/**
-	 * How many parcels a cart will ship in, and what to tell the shopper.
+	 * Whether a firearm in the cart ships straight from the distributor to the
+	 * dealer: both checkouts say so above the dealer search.
 	 *
-	 * Counts LINES per lane (a shopper reads "2 items", not units). A lane
-	 * ships one parcel per destination it serves: store stock ships from us,
-	 * direct lines ship from the distributor, to-store lines ship from us once
-	 * they arrive — and within any lane a line goes to the FFL dealer or to the
-	 * shopper by the checkout's own routing, CartClassifier::item_requires_ffl
-	 * for the destination state (firearms always; ammunition or every
-	 * non-firearm too in the states that require it). The direct lane's lead
-	 * time is the widest range across its lines, because one slow item holds
-	 * the parcel.
-	 *
-	 * The count is a floor: direct lines may come from more than one
-	 * distributor or warehouse, which the product meta cannot tell us — so a
-	 * direct lane of two or more lines is worded "at least".
-	 *
-	 * The sentence is only for a cart that spans lanes: a single-lane cart that
-	 * splits by destination alone is already explained by that widget notice.
-	 *
-	 * @param iterable<mixed> $cart_items WC()->cart->get_cart() rows (or any
-	 *                                    iterable of ['data' => WC_Product]).
-	 * @param string          $ship_state Destination state ('' = not known yet).
-	 * @return array{store:int,direct:int,to_store:int,parcels:int,lanes:int,split:array<int,string>,lead_days:array{0:int,1:int}|null,direct_firearm:bool,text:string}
+	 * @param iterable<mixed> $cart_items WC()->cart->get_cart() rows.
 	 */
-	public static function summarize_cart( iterable $cart_items, string $ship_state = '' ): array {
-		$classifier = new CartClassifier();
-		$out = array(
-			'store'          => 0,
-			'direct'         => 0,
-			'to_store'       => 0,
-			'parcels'        => 0,
-			'lanes'          => 0,
-			'split'          => array(),
-			'lead_days'      => null,
-			'direct_firearm' => false,
-			'text'           => '',
-		);
-		$dests = array();   // lane => [ 'ffl' | 'customer' => true ]
+	public static function has_direct_firearm( iterable $cart_items ): bool {
 		foreach ( $cart_items as $item ) {
 			$product = is_array( $item ) ? ( $item['data'] ?? null ) : $item;
-			if ( ! $product instanceof \WC_Product ) {
-				continue;
-			}
-			$profile = self::for_product( $product );
-			$mode    = $profile['mode'];
-			// The summary's lane keys are store/direct/to_store; the mode word
-			// for ordinary stock is 'stock'. Map it rather than trusting the
-			// two vocabularies to stay identical.
-			$lane = self::MODE_STOCK === $mode ? 'store' : $mode;
-			++$out[ $lane ];
-			$dests[ $lane ][ $classifier->item_requires_ffl( $product, $ship_state ) ? 'ffl' : 'customer' ] = true;
-			if ( self::MODE_DIRECT === $mode ) {
-				$out['lead_days'] = self::widen( $out['lead_days'], $profile['lead_days'] );
-				if ( ProductMeta::is_firearm( $product ) ) {
-					$out['direct_firearm'] = true;
-				}
+			if ( $product instanceof \WC_Product && ProductMeta::is_firearm( $product ) && self::MODE_DIRECT === self::for_product( $product )['mode'] ) {
+				return true;
 			}
 		}
-		foreach ( $dests as $lane => $to ) {
-			$out['parcels'] += count( $to );
-			if ( 2 === count( $to ) ) {
-				$out['split'][] = $lane;
-			}
-		}
-		$out['lanes'] = count( $dests );
-		$out['text']  = self::parcels_text( $out );
-		return $out;
-	}
-
-	/**
-	 * The parcels sentence, or '' when everything ships together.
-	 *
-	 * @param array<string,mixed> $summary summarize_cart() output.
-	 */
-	public static function parcels_text( array $summary ): string {
-		if ( (int) ( $summary['lanes'] ?? 0 ) < 2 ) {
-			return '';
-		}
-		$split = (array) ( $summary['split'] ?? array() );
-		$both  = static fn( string $lane, string $part ): string => in_array( $lane, $split, true )
-			/* translators: %s: a lane of the order, e.g. "2 items from our store" */
-			? sprintf( __( '%s — to your FFL dealer and to you', 'opengunstore' ), $part )
-			: $part;
-		$parts = array();
-		if ( (int) $summary['store'] > 0 ) {
-			/* translators: %d: number of items */
-			$parts[] = $both( 'store', sprintf( _n( '%d item from our store', '%d items from our store', (int) $summary['store'], 'opengunstore' ), (int) $summary['store'] ) );
-		}
-		if ( (int) $summary['direct'] > 0 ) {
-			/* translators: %d: number of items */
-			$direct = sprintf( _n( '%d item direct from our distributor', '%d items direct from our distributor', (int) $summary['direct'], 'opengunstore' ), (int) $summary['direct'] );
-			$lead   = self::lead_text( $summary['lead_days'] ?? null );
-			$parts[] = $both( 'direct', '' === $lead ? $direct : $direct . ' (' . $lead . ')' );
-		}
-		if ( (int) $summary['to_store'] > 0 ) {
-			/* translators: %d: number of items */
-			$parts[] = $both( 'to_store', sprintf( _n( '%d item shipped after it arrives at our store', '%d items shipped after they arrive at our store', (int) $summary['to_store'], 'opengunstore' ), (int) $summary['to_store'] ) );
-		}
-		$sentence = (int) $summary['direct'] >= 2
-			/* translators: 1: minimum number of parcels, 2: the lanes, semicolon-separated */
-			? __( 'Your order ships in at least %1$d parcels: %2$s.', 'opengunstore' )
-			/* translators: 1: number of parcels, 2: the lanes, semicolon-separated */
-			: __( 'Your order ships in %1$d parcels: %2$s.', 'opengunstore' );
-		return sprintf( $sentence, (int) $summary['parcels'], implode( '; ', $parts ) );
+		return false;
 	}
 
 	// ------------------------------------------------------------ internals
-
-	/**
-	 * @param array{0:int,1:int}|null $a
-	 * @param array{0:int,1:int}|null $b
-	 * @return array{0:int,1:int}|null
-	 */
-	private static function widen( ?array $a, ?array $b ): ?array {
-		if ( null === $a ) {
-			return $b;
-		}
-		if ( null === $b ) {
-			return $a;
-		}
-		return array( min( $a[0], $b[0] ), max( $a[1], $b[1] ) );
-	}
 
 	/**
 	 * The parent of a variation, loaded ONCE per profile read — the listing

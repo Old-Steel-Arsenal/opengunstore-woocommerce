@@ -93,6 +93,7 @@ final class OrderMeta {
 	public function register(): void {
 		add_action( 'woocommerce_checkout_create_order', array( $this, 'save' ), 20, 1 );
 		add_filter( 'is_protected_meta', array( self::class, 'hide_from_custom_fields' ), 10, 3 );
+		add_action( 'woocommerce_cart_emptied', array( self::class, 'forget_selection' ) );
 	}
 
 	/** Order meta this plugin owns that staff must not edit by hand. */
@@ -619,7 +620,9 @@ final class OrderMeta {
 		// Ship restrictions, before the address override rewrites the destination.
 		$this->guard_restricted_states( $order, $guard_ffl, true );
 
-		if ( is_array( $fields ) ) {
+		// A retried checkout reuses the order: drop what an earlier attempt wrote.
+		self::clear_ffl_meta( $order );
+		if ( ! empty( $breakdown['ffl_items'] ) ) {
 			self::write_ffl_meta( $order, $fields );
 		}
 		if ( $is_cr ) {
@@ -658,11 +661,9 @@ final class OrderMeta {
 	 * @return array<string,mixed>|null
 	 */
 	private function read_client_ffl( \WP_REST_Request $request ): ?array {
-		if ( function_exists( 'WC' ) && WC()->session ) {
-			$session_val = WC()->session->get( 'ffl_core_selection' );
-			if ( is_array( $session_val ) ) {
-				return $session_val;
-			}
+		$selection = self::session_selection();
+		if ( null !== $selection ) {
+			return $selection;
 		}
 		$extensions = (array) $request->get_param( 'extensions' );
 		$payload    = $extensions['ffl-core'] ?? null;
@@ -670,6 +671,19 @@ final class OrderMeta {
 			return $payload['ffl'];
 		}
 		return null;
+	}
+
+	/** @return array<string,mixed>|null The choice the widget stored for the live session. */
+	private static function session_selection(): ?array {
+		$selection = function_exists( 'WC' ) && WC()->session ? WC()->session->get( 'ffl_core_selection' ) : null;
+		return is_array( $selection ) ? $selection : null;
+	}
+
+	/** `woocommerce_cart_emptied`: the choice belonged to that cart, the next one starts blank. */
+	public static function forget_selection(): void {
+		if ( function_exists( 'WC' ) && WC()->session ) {
+			WC()->session->set( 'ffl_core_selection', null );
+		}
 	}
 
 	/**
@@ -771,6 +785,24 @@ final class OrderMeta {
 	}
 
 	/**
+	 * What the `ffl-core` extension answers on the cart and the checkout: the
+	 * choice the server holds (the widget shows it after a reload) and how the
+	 * cart ships.
+	 *
+	 * @return array<string,mixed>
+	 */
+	public static function store_api_data(): array {
+		$cart = MixedShipping::cart_state();
+		return array(
+			'ffl'                => self::session_selection(),
+			'ship_home'          => MixedShipping::wants_home(),
+			'to_ffl'             => $cart['ffl'],
+			'mixed'              => $cart['mixed'],
+			'ship_home_eligible' => $cart['eligible'],
+		);
+	}
+
+	/**
 	 * Register our extension data namespace with the WC Store API so the
 	 * frontend extensionCartUpdate calls go through cleanly + schema validates.
 	 */
@@ -786,14 +818,7 @@ final class OrderMeta {
 			return self::store_api_ffl_schema();
 		};
 		$data_callback = static function () {
-			$cart = MixedShipping::cart_state();
-			return array(
-				'ffl'                => null,
-				'ship_home'          => MixedShipping::wants_home(),
-				'to_ffl'             => $cart['ffl'],
-				'mixed'              => $cart['mixed'],
-				'ship_home_eligible' => $cart['eligible'],
-			);
+			return self::store_api_data();
 		};
 
 		$endpoints = array();

@@ -5,6 +5,7 @@
  */
 declare( strict_types=1 );
 
+use FflCore\FailedCheckout;
 use FflCore\PayrocDeclineGateway;
 use FflCore\PayrocDeclineNotice;
 use PHPUnit\Framework\TestCase;
@@ -51,6 +52,22 @@ final class PayrocDeclineFakeOrder {
 	public array $notes = array();
 	public function get_id(): int { return 16256; }
 	public function add_order_note( $note ): void { $this->notes[] = $note; }
+}
+
+/** A pending order from the block checkout, recording each status it is given. */
+final class PayrocDeclineCheckoutOrder extends \WC_Order {
+	/** @var array<int,string> */
+	public array $updates = array();
+	public function get_created_via(): string { return 'store-api'; }
+	public function get_date_paid() { return null; }
+	public function get_transaction_id(): string { return ''; }
+	public function has_status( $s ): bool { return in_array( $this->status, (array) $s, true ); }
+	public function update_status( $to, $note = '' ): void {
+		$from            = $this->status;
+		$this->updates[] = (string) $to;
+		$this->status    = (string) $to;
+		( new FailedCheckout() )->on_status_changed( $this->id, $from, $to, $this );
+	}
 }
 
 final class PayrocDeclineNoticeTest extends TestCase {
@@ -138,5 +155,93 @@ final class PayrocDeclineNoticeTest extends TestCase {
 		( new PayrocDeclineGateway() )->process_payment( 16256 );
 		$this->assertSame( 'Coupon applied.', wc_get_notices( 'success' )[0]['notice'] );
 		$this->assertCount( 1, wc_get_notices( 'error' ) );
+	}
+
+	/**
+	 * Pay for the order the way the block checkout does: every callback on the
+	 * payment hook in priority order, with WooCommerce's gateway bridge at 999,
+	 * which throws the gateway's error notice and so ends the hook there.
+	 */
+	private function pay_at_the_block_checkout( PayrocDeclineCheckoutOrder $order, string $notice ): string {
+		$GLOBALS['__ffl_test_orders'][ $order->id ] = $order;
+		$hook = 'woocommerce_rest_checkout_process_payment_with_context';
+		ffl_test_reset_hooks();
+		( new FailedCheckout() )->register();
+		add_action(
+			$hook,
+			static function ( $context ) use ( $notice ): void {
+				wc_clear_notices();
+				wc_add_notice( $notice, 'error' );
+				( new PayrocDeclineGateway() )->process_payment( $context->order->get_id() );
+				throw new RuntimeException( wc_get_notices( 'error' )[0]['notice'] );
+			},
+			999
+		);
+		$callbacks = $GLOBALS['__ffl_test_hooks'][ $hook ];
+		usort( $callbacks, static fn( $a, $b ) => $a['priority'] <=> $b['priority'] );
+		$context = (object) array( 'order' => $order );
+		$result  = (object) array( 'status' => '' );
+		try {
+			foreach ( $callbacks as $row ) {
+				$row['callback']( ...array_slice( array( $context, &$result ), 0, $row['accepted_args'] ) );
+			}
+		} catch ( RuntimeException $e ) {
+			return $e->getMessage();
+		}
+		$this->fail( 'WooCommerce throws the notice.' );
+	}
+
+	private function checkout_order(): PayrocDeclineCheckoutOrder {
+		$order         = new PayrocDeclineCheckoutOrder();
+		$order->id     = 501;
+		$order->status = 'pending';
+		return $order;
+	}
+
+	/** Failed is what mails the customer and the store, and what the next try can reuse. */
+	public function test_a_declined_card_at_the_block_checkout_fails_the_order(): void {
+		foreach ( array( 'PAYMENT DECLINED! Please try again with another card. Bank response: Do Not Honor', 'AN ERROR OCCURED! Your transaction was not processed. Error details: INVALID CARDEXPIRY' ) as $notice ) {
+			$order = $this->checkout_order();
+			$order->update_meta_data( 'ffl_core_uploaded_documents', array( 'license.pdf' ) );
+
+			$this->assertStringContainsString( 'You have not been charged', $this->pay_at_the_block_checkout( $order, $notice ) );
+
+			$this->assertSame( array( 'failed' ), $order->updates, 'not cancelled: the retry keeps the number and the uploads' );
+			$this->assertTrue( FailedCheckout::is_declined( $order ) );
+			$this->assertSame( array( 'license.pdf' ), $order->get_meta( 'ffl_core_uploaded_documents' ) );
+		}
+	}
+
+	public function test_the_next_try_on_a_declined_order_starts_clean(): void {
+		$order = $this->checkout_order();
+		$this->pay_at_the_block_checkout( $order, 'PAYMENT DECLINED! Bank response: Do Not Honor' );
+		$order->update_status( 'pending' ); // WooCommerce, on the next Place Order.
+		$this->assertFalse( FailedCheckout::is_declined( $order ) );
+		$this->pay_at_the_block_checkout( $order, 'PAYMENT DECLINED! Bank response: Do Not Honor' );
+		$this->assertTrue( FailedCheckout::is_declined( $order ) );
+	}
+
+	/** The card may have been charged, or nothing says why it failed: a person has to look. */
+	public function test_an_unclear_payment_leaves_the_order_pending(): void {
+		foreach ( array( 'PAYMENT FAILED: INVALID RESPONSE HASH. Please contact a@b.c', 'Payment plugin misconfigured: terminal for current currency not available.' ) as $notice ) {
+			$order = $this->checkout_order();
+			$this->pay_at_the_block_checkout( $order, $notice );
+			$this->assertSame( array(), $order->updates, $notice );
+			$this->assertFalse( FailedCheckout::is_declined( $order ) );
+		}
+	}
+
+	/** Classic checkout and the pay-for-order page run the same gateway outside that hook. */
+	public function test_a_decline_outside_the_block_checkout_leaves_the_order_alone(): void {
+		$paid_later = $this->checkout_order();
+		$this->pay_at_the_block_checkout( $paid_later, 'PAYMENT DECLINED! Bank response: Do Not Honor' );
+
+		$order     = $this->checkout_order();
+		$order->id = 502;
+		$GLOBALS['__ffl_test_orders'][502] = $order;
+		wc_clear_notices();
+		wc_add_notice( 'PAYMENT DECLINED! Bank response: Do Not Honor', 'error' );
+		( new PayrocDeclineGateway() )->process_payment( 502 );
+		$this->assertSame( array(), $order->updates );
 	}
 }

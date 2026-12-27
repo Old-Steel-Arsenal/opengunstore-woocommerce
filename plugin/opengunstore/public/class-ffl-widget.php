@@ -73,7 +73,7 @@ final class FflWidget {
 			<h3><?php esc_html_e( 'Select an FFL Dealer', 'opengunstore' ); ?></h3>
 			<p class="ffl-core-intro"><?php
 				esc_html_e( 'Firearms ship to a licensed dealer near you. Find one below:', 'opengunstore' );
-				if ( ! empty( FulfillmentProfile::live_cart_summary()['direct_firearm'] ) ) {
+				if ( FulfillmentProfile::has_direct_firearm( WC()->cart->get_cart() ) ) {
 					echo ' ' . esc_html__( 'A firearm on this order ships from our distributor directly to the dealer you choose.', 'opengunstore' );
 				}
 			?></p>

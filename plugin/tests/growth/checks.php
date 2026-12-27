@@ -24,6 +24,7 @@ function wp_specialchars_decode( $s, $q = 0 ) { return htmlspecialchars_decode( 
 define( 'FLUENTCRM', 'fluentcrm' ); // the CRM-backed paths below run as with FluentCRM installed.
 define( 'MINUTE_IN_SECONDS', 60 );
 define( 'HOUR_IN_SECONDS', 3600 );
+define( 'DAY_IN_SECONDS', 86400 );
 $GLOBALS['na_options'] = array();
 
 $ffl_root = dirname( __DIR__, 2 ) . '/opengunstore/';
@@ -292,7 +293,7 @@ function update_option( $k, $v ) { $GLOBALS['na_options'][ $k ] = $v; return tru
 function delete_option( $k ) { unset( $GLOBALS['na_options'][ $k ] ); return true; }
 function wp_parse_id_list( $l ) { return array_values( array_unique( array_map( 'intval', (array) $l ) ) ); }
 function get_post_status( $id ) { return 'publish'; }
-function wc_get_product( $id ) { return new WC_Product( $id, '100.00' ); }
+function wc_get_product( $id ) { return $GLOBALS['gm_products'][ $id ] ?? new WC_Product( $id, '100.00' ); }
 class WC_Product_In_Stock extends WC_Product { public function is_in_stock() { return true; } }
 $GLOBALS['na_meta'] = array( 31 => 'Direct', 32 => 'To Store', 33 => '', 35 => ' Direct ' );
 check( 'drop-ship: Direct and To Store are drop-ship', array( osa_na_is_drop_ship( 31 ), osa_na_is_drop_ship( 32 ), osa_na_is_drop_ship( 35 ) ), array( true, true, true ) );
@@ -967,5 +968,92 @@ check(
 	array_map( 'osa_signupcoupon_mailbox', array( 'jo.hn@example.com', 'johnny@gmail.com', 'not-an-address' ) ),
 	array( 'jo.hn@example.com', 'johnny@gmail.com', 'not-an-address' )
 );
+
+// --- The mail and the timer the two customer emails below use ---
+$GLOBALS['gm_mail'] = array();
+$GLOBALS['gm_cron'] = array(); // [ seconds from now, hook, args ]
+function wp_mail( $to, $subject, $body, $headers = '' ) { $GLOBALS['gm_mail'][] = $to; return ! in_array( $to, $GLOBALS['gm_refused'] ?? array(), true ); }
+function wp_next_scheduled( $hook, $args = array() ) {
+	foreach ( $GLOBALS['gm_cron'] as $event ) { if ( array( $hook, $args ) === array( $event[1], $event[2] ) ) { return time() + $event[0]; } }
+	return false;
+}
+function wp_schedule_single_event( $ts, $hook, $args = array() ) { $GLOBALS['gm_cron'][] = array( $ts - time(), $hook, $args ); return true; }
+
+// --- Review request: only for an order that is still completed on the day ---
+require_once $ffl_root . 'includes/growth/reviews.php';
+class WC_Review_Order extends WC_Order_With_Items {
+	public $status = 'completed';
+	public $sent   = '';
+	public function has_status( $s ) { return in_array( $this->status, (array) $s, true ); }
+	public function get_meta( $k ) { return OSA_REVIEW_SENT_META === $k ? $this->sent : parent::get_meta( $k ); }
+	public function update_meta_data( $k, $v ) { $this->sent = $v; }
+	public function save() {}
+	public function get_billing_email() { return 'jane@example.com'; }
+	public function get_billing_first_name() { return 'Jane'; }
+}
+function apply_filters( $tag, $value ) { return $value; }
+function wc_get_order( $id ) { return $GLOBALS['gm_orders'][ $id ] ?? false; }
+$GLOBALS['na_options']['ffl_core_growth_brand'] = array( 'review_url' => 'https://g.page/r/example/review' );
+$order = $GLOBALS['gm_orders'][61] = new WC_Review_Order( 61 );
+osa_review_schedule( 61 );
+check( 'review request: a completed order gets one, 7 days on', $GLOBALS['gm_cron'], array( array( 7 * DAY_IN_SECONDS, 'osa_review_send', array( 61 ) ) ) );
+foreach ( array( 'refunded', 'cancelled', 'processing' ) as $status ) {
+	$order->status = $status;
+	osa_review_send_email( 61 );
+	check( "review request: not sent once the order is {$status}, and not marked as sent", array( $GLOBALS['gm_mail'], $order->sent ), array( array(), '' ) );
+}
+$order->status      = 'completed';
+$GLOBALS['gm_cron'] = array(); // WordPress took the event off when it ran.
+osa_review_schedule( 61 );
+osa_review_send_email( 61 );
+osa_review_send_email( 61 );
+check( 'review request: completed again, it is scheduled again and sent once', array( count( $GLOBALS['gm_cron'] ), $GLOBALS['gm_mail'], $order->sent ), array( 1, array( 'jane@example.com' ), '2026-11-07 12:00:00' ) );
+unset( $GLOBALS['na_options']['ffl_core_growth_brand'] );
+
+// --- Back in stock: the whole waitlist hears once, 50 to a run ---
+eval( 'function FluentCrmApi( $k ) { return null; }' ); // declared here only: the sections above run without it
+eval( 'namespace FluentCrm\\App\\Models;
+class Subscriber {
+	public static $rows = array();
+	public static function find( $id ) { return self::$rows[ $id ] ?? null; }
+}
+class SubscriberNote {
+	public static $rows = array();
+	public $subscriber_id, $description, $saves = 0;
+	public function __construct( $sid, $description ) { $this->subscriber_id = $sid; $this->description = $description; self::$rows[] = $this; }
+	public function save() { $this->saves++; }
+	public static function where( ...$a ) {
+		return new class() {
+			public function where( ...$a ) { return $this; }
+			public function get() { return array_values( array_filter( SubscriberNote::$rows, fn( $n ) => false === strpos( $n->description, "[Notified " ) ) ); }
+		};
+	}
+}' );
+$GLOBALS['gm_products'] = array( 71 => new WC_Product_In_Stock( 71, '30.00', 'AK magazine' ) );
+$GLOBALS['gm_cron']     = array();
+$GLOBALS['gm_mail']     = array();
+foreach ( range( 1, 80 ) as $i ) {
+	\FluentCrm\App\Models\Subscriber::$rows[ $i ] = (object) array( 'id' => $i, 'email' => "c{$i}@example.com", 'first_name' => '', 'status' => 3 === $i ? 'unsubscribed' : 'subscribed' );
+	new \FluentCrm\App\Models\SubscriberNote( $i, 'Asked about: AK magazine (#71) — https://example.test/p/71' );
+}
+new \FluentCrm\App\Models\SubscriberNote( 1, 'Asked about: AK magazine (#71) — https://example.test/p/71' ); // sent the form twice
+$other = new \FluentCrm\App\Models\SubscriberNote( 1, 'Asked about: Holster (#72) — https://example.test/p/72' );
+$GLOBALS['gm_refused'] = array( 'c80@example.com' );
+
+osa_bis_run( 71 );
+check( 'back in stock: the first run mails 50 and schedules the rest 10 minutes on', array( count( $GLOBALS['gm_mail'] ), $GLOBALS['gm_cron'] ), array( 50, array( array( OSA_BIS_DELAY, 'osa_bis_notify', array( 71 ) ) ) ) );
+$GLOBALS['gm_cron'] = array(); // WordPress takes the event off, then runs it.
+osa_bis_run( 71 );
+check( 'back in stock: the second run mails the others, nobody twice, and schedules nothing more', array( count( $GLOBALS['gm_mail'] ), count( array_unique( $GLOBALS['gm_mail'] ) ), $GLOBALS['gm_cron'] ), array( 79, 79, array() ) );
+osa_bis_run( 71 );
+check( 'back in stock: later runs try only the address the mailer refused', array_slice( $GLOBALS['gm_mail'], 79 ), array( 'c80@example.com' ) );
+check( 'back in stock: a request for another product stays open', array( $other->saves, strpos( $other->description, '[Notified ' ) ), array( 0, false ) );
+
+$GLOBALS['gm_cron'] = array();
+$GLOBALS['gm_mail'] = array();
+foreach ( \FluentCrm\App\Models\SubscriberNote::$rows as $n ) { $n->description = strtok( $n->description, "\n" ); }
+\FluentCrm\App\Models\SubscriberNote::$rows = array_slice( \FluentCrm\App\Models\SubscriberNote::$rows, 3, 50 );
+osa_bis_run( 71 );
+check( 'back in stock: a list of exactly 50 needs no second run', array( count( $GLOBALS['gm_mail'] ), $GLOBALS['gm_cron'] ), array( 50, array() ) );
 
 echo json_encode( $GLOBALS['checks'], JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE ), "\n";

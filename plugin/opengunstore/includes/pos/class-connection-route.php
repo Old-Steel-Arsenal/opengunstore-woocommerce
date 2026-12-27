@@ -65,31 +65,26 @@ final class ConnectionRoute {
 	 * @param bool $is_rest_api_request WooCommerce's own answer.
 	 */
 	public static function is_ours( $is_rest_api_request ): bool {
-		if ( $is_rest_api_request ) {
-			return true;
-		}
-		$path = self::NAMESPACE . self::ROUTE;
-		$uri  = isset( $_SERVER['REQUEST_URI'] ) ? (string) wp_unslash( $_SERVER['REQUEST_URI'] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- only compared, never stored or printed.
-		return str_contains( $uri, rest_get_url_prefix() . '/' . $path ) || str_contains( rawurldecode( $uri ), 'rest_route=/' . $path );
+		return $is_rest_api_request || self::requested( self::ROUTE );
 	}
 
 	/**
-	 * Is this request for a route of ours under NAMESPACE: the path itself, or
-	 * WordPress's own rest_route argument, never a match somewhere else in the
-	 * query string.
+	 * Is this request for a route of ours under NAMESPACE, read the way WordPress
+	 * picks the route: rest_route in the form body, then in the query string, and
+	 * only then the path. Never a match somewhere else in the URL.
 	 *
 	 * @param string $route The route as a regular expression, e.g. '/orders/\d+/serials'.
 	 */
 	public static function requested( string $route ): bool {
 		$uri   = isset( $_SERVER['REQUEST_URI'] ) ? (string) wp_unslash( $_SERVER['REQUEST_URI'] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- only matched, never stored or printed.
 		$route = '/' . self::NAMESPACE . $route . '/?';
-		$path  = (string) wp_parse_url( $uri, PHP_URL_PATH );
-		if ( 1 === preg_match( '#/' . preg_quote( rest_get_url_prefix(), '#' ) . $route . '$#', rawurldecode( $path ) ) ) {
-			return true;
-		}
 		parse_str( (string) wp_parse_url( $uri, PHP_URL_QUERY ), $query );
-		return isset( $query['rest_route'] ) && is_string( $query['rest_route'] )
-			&& 1 === preg_match( '#^' . $route . '$#', $query['rest_route'] );
+		$named = $_POST['rest_route'] ?? $query['rest_route'] ?? null; // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput -- only matched, never stored or printed.
+		if ( null !== $named ) {
+			return is_string( $named ) && 1 === preg_match( '#^' . $route . '$#', $named );
+		}
+		$path = (string) wp_parse_url( $uri, PHP_URL_PATH );
+		return 1 === preg_match( '#/' . preg_quote( rest_get_url_prefix(), '#' ) . $route . '$#', rawurldecode( $path ) );
 	}
 
 	/** @return true|\WP_Error */
