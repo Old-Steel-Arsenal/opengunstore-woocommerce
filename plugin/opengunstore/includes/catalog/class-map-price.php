@@ -69,6 +69,7 @@ require_once __DIR__ . '/class-map-settings.php';
 require_once __DIR__ . '/class-map-rules.php';
 require_once __DIR__ . '/class-map-inquiry-log.php';
 require_once __DIR__ . '/class-map-catalog-api.php';
+require_once __DIR__ . '/class-map-price-query.php';
 require_once dirname( __DIR__ ) . '/crm/class-pos-inquiry.php';
 
 final class MapPrice {
@@ -130,6 +131,7 @@ final class MapPrice {
 		// directly, bypassing REST dispatch. This is its twin of the filter above.
 		add_filter( 'woocommerce_hydration_request_after_callbacks', array( $this, 'filter_store_api_response' ), 10, 3 );
 		( new MapCatalogApi() )->register();
+		( new MapPriceQuery( $this->is_staff ) )->register();
 		add_action( 'rest_api_init', array( $this, 'register_route' ) );
 		if ( is_admin() ) {
 			require_once FFL_CORE_DIR . 'admin/class-map-admin-page.php';

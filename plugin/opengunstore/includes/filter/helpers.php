@@ -466,7 +466,13 @@ function fcpf_price_bounds() {
 		return $cache;
 	}
 	global $wpdb;
-	$row = $wpdb->get_row(
+	$row = null;
+	if ( \FflCore\Plugin::on( 'map' ) && class_exists( '\FflCore\Catalog\MapPriceQuery' ) ) {
+		// A price hidden for MAP counts at its advertised price.
+		$range = \FflCore\Catalog\MapPriceQuery::range( "SELECT ID FROM {$wpdb->posts} WHERE post_type = 'product' AND post_status = 'publish'" );
+		$row   = $range ? [ 'min_p' => $range['min_price'], 'max_p' => $range['max_price'] ] : null;
+	}
+	$row = $row ?? $wpdb->get_row(
 		"SELECT MIN(CAST(pm.meta_value AS DECIMAL(12,2))) AS min_p,
 				MAX(CAST(pm.meta_value AS DECIMAL(12,2))) AS max_p
 		   FROM {$wpdb->postmeta} pm
