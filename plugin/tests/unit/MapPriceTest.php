@@ -1142,6 +1142,8 @@ final class MapPriceTest extends TestCase {
 		}
 		$this->assertSame( array( 1 ), $shop->filter_block_range( array( 1 ), 'price', array() ), 'another plugin answered' );
 		$this->assertNull( $shop->filter_block_range( null, 'stock', array() ) );
+		$this->assertSame( array( 'a' => 1 ), $shop->filter_shortcode_query( array( 'a' => 1 ) ) );
+		$this->assertNotSame( array( 'a' => 1 ), ( new MapPriceQuery( static fn() => true ) )->filter_shortcode_query( array( 'a' => 1 ) ), 'staff lists are cached apart' );
 	}
 
 	// ─── Wiring ────────────────────────────────────────────────────────────────
@@ -1163,6 +1165,7 @@ final class MapPriceTest extends TestCase {
 		$this->assertSame( 3, ffl_test_hook( 'rest_request_after_callbacks', 'close' )['accepted_args'] );
 		$this->assertSame( array( PHP_INT_MAX, 2 ), array_values( array_intersect_key( ffl_test_hook( 'posts_clauses', 'filter_clauses' ), array( 'priority' => 0, 'accepted_args' => 0 ) ) ), 'after every clause of WooCommerce' );
 		$this->assertNotNull( ffl_test_hook( 'woocommerce_price_filter_sql', 'filter_widget_sql' ) );
+		$this->assertNotNull( ffl_test_hook( 'woocommerce_shortcode_products_query', 'filter_shortcode_query' ) );
 		$this->assertSame( 3, ffl_test_hook( 'woocommerce_pre_product_filter_data', 'filter_block_range' )['accepted_args'] );
 		$this->assertNotNull( ffl_test_hook( 'rest_api_init', 'register_route' ) );
 

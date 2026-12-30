@@ -310,6 +310,18 @@ $dearest = $make( new WC_Product_Simple(), 'ucpcheck dearest', '900000.10', '', 
 fcpf_forget_price_bounds();
 $check( 'filter sidebar: slider range is the shown price', 900101 === fcpf_price_bounds()['max'], wp_json_encode( fcpf_price_bounds() ) );
 fcpf_forget_price_bounds();
+$unpriced = $make( new WC_Product_Simple(), 'ucpcheck unpriced', '', '', '', '' );
+$check( 'a product without a price does not pull a range to 0', array( 44199, 49799 ) === $range( array( $unpriced, $simple['no-map'][0], $simple['cart'][0] ) ), wp_json_encode( $range( array( $unpriced, $simple['no-map'][0], $simple['cart'][0] ) ) ) );
+$own_map = new WC_Product_Grouped();
+$own_map->set_children( array( $simple['cart'][0], $simple['no-map'][0] ) );
+$own_map = $make( $own_map, 'ucpcheck grouped with a MAP', '', '', '900.00', '' );
+$check( "a grouped product's own MAP is not its price", array( 44199, 49799 ) === $range( array( $own_map ) ) && ! $store( $own_map, 80000, 90000 ), wp_json_encode( $range( array( $own_map ) ) ) );
+$p = wc_get_product( $lone_group );
+$p->set_stock_status( 'outofstock' );
+$p->save();
+update_option( 'woocommerce_hide_out_of_stock_items', 'yes' );
+$check( 'a sold-out grouped product is not found at its real price', ! $store( $lone_group, 44799, 44799, $sold_out ) && $store( $lone_group, 49799, 49799, $sold_out ) );
+update_option( 'woocommerce_hide_out_of_stock_items', $hide_stock );
 $words = new WP_Query( array( 'post_type' => 'product', 'orderby' => 'date', 's' => 'wc_product_meta_lookup.min_price', 'fields' => 'ids' ) );
 $check( 'a search for the column name is only a search', array() === $words->posts && '' === $wpdb->last_error, $wpdb->last_error );
 $staff = new \FflCore\Catalog\MapPriceQuery( '__return_true' );

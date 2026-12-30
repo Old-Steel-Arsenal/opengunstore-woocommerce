@@ -42,6 +42,21 @@ final class MapPriceQuery {
 		add_filter( 'posts_clauses', array( $this, 'filter_clauses' ), PHP_INT_MAX, 2 );
 		add_filter( 'woocommerce_price_filter_sql', array( $this, 'filter_widget_sql' ) );
 		add_filter( 'woocommerce_pre_product_filter_data', array( $this, 'filter_block_range' ), 10, 3 );
+		add_filter( 'woocommerce_shortcode_products_query', array( $this, 'filter_shortcode_query' ) );
+	}
+
+	/**
+	 * `woocommerce_shortcode_products_query`: WooCommerce caches a shortcode's products
+	 * under its query, so one rendered for staff, on real prices, needs a key of its own.
+	 *
+	 * @param mixed $args
+	 * @return mixed
+	 */
+	public function filter_shortcode_query( $args ) {
+		if ( is_array( $args ) && ( $this->is_staff )() ) {
+			$args['ffl_core_staff'] = 1;
+		}
+		return $args;
 	}
 
 	/**
@@ -128,7 +143,12 @@ final class MapPriceQuery {
 	private static function range_sql( string $ids_sql, bool $shop_stock_rule ): string {
 		return 'SELECT MIN( ' . self::column_sql( 'l', 'min' ) . ' ) AS min_price, MAX( ' . self::column_sql( 'l', 'max' ) . " ) AS max_price
 			FROM {$GLOBALS['wpdb']->wc_product_meta_lookup} l LEFT JOIN ( " . self::table_sql( $shop_stock_rule ) . " ) ffl_map ON ffl_map.product_id = l.product_id
-			WHERE l.product_id IN ( $ids_sql )";
+			WHERE l.product_id IN ( $ids_sql ) AND ( ffl_map.product_id IS NOT NULL OR " . self::priced_sql( 'l.product_id' ) . ' )';
+	}
+
+	/** WooCommerce's table says 0 for a product without a price. */
+	private static function priced_sql( string $id ): string {
+		return "EXISTS ( SELECT 1 FROM {$GLOBALS['wpdb']->postmeta} pm WHERE pm.post_id = $id AND pm.meta_key = '_price' AND pm.meta_value <> '' )";
 	}
 
 	/** The advertised price when the product is in table_sql(), else WooCommerce's column. */
@@ -148,15 +168,16 @@ final class MapPriceQuery {
 			WHERE mm.meta_key = '" . MapPrice::META_PRICE . "' AND CAST( mm.meta_value AS DECIMAL(19,4) ) > 0";
 		$from   = "FROM {$wpdb->posts} p JOIN {$wpdb->wc_product_meta_lookup} l ON l.product_id = p.ID";
 		$family = "p.post_type = 'product_variation' AND p.post_parent IN ( SELECT IF( mp.post_type = 'product_variation', mp.post_parent, mp.ID ) $owner )";
-		$priced = "EXISTS ( SELECT 1 FROM {$wpdb->postmeta} pm WHERE pm.post_id = p.ID AND pm.meta_key = '_price' AND pm.meta_value <> '' )";
+		$priced = self::priced_sql( 'p.ID' );
 		$shown  = "$priced AND p.post_status = 'publish'" . ( $shop_stock_rule && 'yes' === get_option( 'woocommerce_hide_out_of_stock_items' ) ? " AND l.stock_status <> 'outofstock'" : '' );
 		$select = static fn( string $id, string $when, string $parent ): string => "SELECT $id AS product_id,
 			CASE WHEN $when THEN " . self::advertised_sql( 'l.min_price', $parent ) . " END AS min_price,
 			CASE WHEN $when THEN " . self::advertised_sql( 'l.max_price', $parent ) . ' END AS max_price';
 
 		$rows = array(
-			// A product without variations.
+			// A product without variations. A grouped product's own MAP says nothing: hidden_grouped() has those.
 			$select( 'p.ID', $priced, '' ) . " $from WHERE p.ID IN ( SELECT mp.ID $owner ) AND p.post_type = 'product'
+				AND p.ID NOT IN ( SELECT tr.object_id FROM {$wpdb->term_relationships} tr JOIN {$wpdb->term_taxonomy} tt USING ( term_taxonomy_id ) JOIN {$wpdb->terms} t USING ( term_id ) WHERE tt.taxonomy = 'product_type' AND t.slug = 'grouped' )
 				AND NOT EXISTS ( SELECT 1 FROM {$wpdb->posts} c WHERE c.post_parent = p.ID AND c.post_type = 'product_variation' )",
 			// A variable product, from the variations the shop shows. Its own row holds their real prices.
 			$select( 'p.post_parent', $shown, 'p.post_parent' ) . " $from WHERE $family",
@@ -182,7 +203,14 @@ final class MapPriceQuery {
 		$hidden        = array();
 		self::$loading = true;
 		try {
-			foreach ( wc_get_products( array( 'type' => 'grouped', 'status' => 'publish', 'limit' => -1 ) ) as $product ) {
+			// By term, not with a product query: the clauses of the query being built would apply to it.
+			$type = get_term_by( 'slug', 'grouped', 'product_type' );
+			$ids  = $type ? get_objects_in_term( $type->term_id, 'product_type' ) : array();
+			foreach ( is_array( $ids ) ? $ids : array() as $id ) {
+				$product = wc_get_product( $id );
+				if ( ! $product instanceof \WC_Product || 'publish' !== $product->get_status() ) {
+					continue;
+				}
 				$state = MapCatalogApi::real_state( $product );
 				if ( $state['hidden'] && null !== $state['low'] ) {
 					$hidden[ $product->get_id() ] = $state;
