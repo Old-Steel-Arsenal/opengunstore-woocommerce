@@ -249,6 +249,20 @@ $check( 'store counts and filter do the same for a grouped product', array( 0, 1
 $junk = $get( '/products', array( 'include' => array( $simple['cart'][0] ), 'min_price' => '44799x', 'max_price' => '44799x' ) );
 $check( 'a bound with a letter does not reach the real price', ! in_array( $simple['cart'][0], array_column( $junk, 'id' ), true ), wp_json_encode( $junk ) );
 
+// A request for sold-out products still finds them in a shop that hides them.
+$gone_ids = array( 'no MAP' => $make( new WC_Product_Simple(), 'ucpcheck gone', '333.00', '', '', '' ), 'MAP' => $make( new WC_Product_Simple(), 'ucpcheck gone map', '334.00', '', '335.00', '' ) );
+foreach ( $gone_ids as $id ) {
+	$p = wc_get_product( $id );
+	$p->set_stock_status( 'outofstock' );
+	$p->save();
+}
+$hide_stock = get_option( 'woocommerce_hide_out_of_stock_items' );
+update_option( 'woocommerce_hide_out_of_stock_items', 'yes' );
+$sold_out = array( 'stock_status' => array( 'outofstock' ) );
+$check( 'store filter finds sold-out products when asked for them', $store( $gone_ids['no MAP'], 33300, 33300, $sold_out ) && $store( $gone_ids['MAP'], 33500, 33500, $sold_out ) && ! $store( $gone_ids['MAP'], 33400, 33400, $sold_out ) );
+$check( 'and not otherwise', ! $store( $gone_ids['no MAP'], 33300, 33300 ) && ! $store( $gone_ids['MAP'], 33500, 33500 ) );
+update_option( 'woocommerce_hide_out_of_stock_items', $hide_stock );
+
 // ── what must not change ────────────────────────────────────────────────
 $check( 'a route in capitals is masked too', ! $leaks( $call( '/CATALOG/product', array( 'id' => (string) $simple['cart'][0] ) ), 44799 ) );
 $check( 'prices are real again after the request', '447.99' === wc_get_product( $simple['cart'][0] )->get_price() );

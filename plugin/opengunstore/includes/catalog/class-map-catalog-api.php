@@ -244,8 +244,11 @@ final class MapCatalogApi {
 			return $clauses;
 		}
 		global $wpdb;
-		// WooCommerce's price clause, asked of a query that carries only the bounds.
+		// WooCommerce's price clause, asked of a query that carries only the bounds, and
+		// the stock status, without which it adds the shop's own out-of-stock rule.
 		$plain = new \WP_Query();
+		$stock = $query->get( 'stock_status' );
+		$plain->set( 'stock_status', $stock );
 		foreach ( $bounds as $bound => $amount ) {
 			$plain->set( $bound . '_price', $amount );
 		}
@@ -261,7 +264,7 @@ final class MapCatalogApi {
 			OR ( {$wpdb->posts}.post_type = 'product_variation' AND {$wpdb->posts}.post_parent IN ( SELECT mp.ID $owners ) ) )";
 		$advertised = '';
 		foreach ( $bounds as $bound => $amount ) {
-			$advertised .= self::bound_sql( 'min' === $bound, self::amount( $amount ) );
+			$advertised .= self::bound_sql( 'min' === $bound, self::amount( $amount ), ! $stock );
 		}
 
 		list( $hidden, $matching ) = $this->grouped_ids( $bounds );
@@ -315,10 +318,10 @@ final class MapCatalogApi {
 	 * One bound, against the product's own price or, for a variable product, those of
 	 * the variations the shop shows. A product with no price matches no filter.
 	 */
-	private static function bound_sql( bool $is_min, float $amount ): string {
+	private static function bound_sql( bool $is_min, float $amount, bool $shop_stock_rule ): string {
 		global $wpdb;
 		$priced     = self::priced_sql();
-		$in_stock   = self::in_stock_sql();
+		$in_stock   = $shop_stock_rule ? self::in_stock_sql() : '';
 		$variations = "SELECT 1 FROM {$wpdb->posts} v JOIN {$wpdb->wc_product_meta_lookup} l ON l.product_id = v.ID $priced
 			WHERE v.post_parent = {$wpdb->posts}.ID AND v.post_type = 'product_variation' AND v.post_status = 'publish' $in_stock";
 		$childless  = self::childless_sql( $wpdb->posts );
@@ -335,6 +338,7 @@ final class MapCatalogApi {
 		return "JOIN {$GLOBALS['wpdb']->postmeta} lp ON lp.post_id = l.product_id AND lp.meta_key = '_price' AND lp.meta_value <> ''";
 	}
 
+	/** The shop's own out-of-stock rule; it gives way to a stock status the request names. */
 	private static function in_stock_sql(): string {
 		return 'yes' === get_option( 'woocommerce_hide_out_of_stock_items' ) ? "AND l.stock_status <> 'outofstock'" : '';
 	}
@@ -385,7 +389,7 @@ final class MapCatalogApi {
 		$from   = "FROM {$wpdb->posts} p JOIN {$wpdb->wc_product_meta_lookup} l ON l.product_id = p.ID " . self::priced_sql();
 		$hidden = $this->grouped_ids( array() )[0];
 		$own    = "SELECT $low AS low, $high AS high $from WHERE p.ID IN ( {$query->request} ) AND p.ID NOT IN ( $hidden ) AND " . self::childless_sql( 'p' );
-		$child  = "SELECT $low AS low, $high AS high $from WHERE p.post_type = 'product_variation' AND p.post_status = 'publish' " . self::in_stock_sql() . " AND p.post_parent IN ( {$query->request} )";
+		$child  = "SELECT $low AS low, $high AS high $from WHERE p.post_type = 'product_variation' AND p.post_status = 'publish' " . ( $request->get_param( 'stock_status' ) ? '' : self::in_stock_sql() ) . " AND p.post_parent IN ( {$query->request} )";
 		// phpcs:ignore WordPress.DB.PreparedSQL -- Table and column names, and WP_Query's own SQL.
 		$found  = $wpdb->get_row( "SELECT MIN( low ) AS low, MAX( high ) AS high FROM ( $own UNION ALL $child ) advertised" );
 		if ( ! $found || null === $found->low ) {
