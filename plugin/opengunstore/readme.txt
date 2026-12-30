@@ -4,7 +4,7 @@ Tags: woocommerce, ffl, firearms, checkout
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 1.6.2
+Stable tag: 1.6.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -22,6 +22,9 @@ OpenGunstore adds what a firearms dealer needs to a WooCommerce store: shoppers 
 Both are U.S. government public data.
 
 == Changelog ==
+
+= 1.6.3 =
+* MAP pricing: WooCommerce's AI shopping catalog (UCP) shows the advertised price of a product whose price is hidden, and its price filter compares that price. Its cart and checkout show the real price, as the store's do.
 
 = 1.6.2 =
 * Security: a WooCommerce REST key signs a request in only on the plugin's own POS routes.
