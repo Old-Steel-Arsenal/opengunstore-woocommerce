@@ -26,6 +26,9 @@ if ( ! function_exists( 'get_terms' ) ) {
 	function get_terms( $args ) { return osa_bc_state()['get_terms'][ $args['taxonomy'] ?? '' ] ?? []; }
 }
 
+// The price slider's range asks for grouped products; there are none here.
+if ( ! function_exists( 'get_objects_in_term' ) ) { function get_objects_in_term( $ids, $taxonomies ) { return []; } }
+
 require_once __DIR__ . '/../../../opengunstore/includes/filter/helpers.php';
 
 final class SidebarCategoryWiringTest extends TestCase {
@@ -37,7 +40,11 @@ final class SidebarCategoryWiringTest extends TestCase {
 		$GLOBALS['wpdb']   = new class() {
 			public $postmeta = 'wp_postmeta';
 			public $posts    = 'wp_posts';
-			public function get_row( $q, $o = null ) { return [ 'min_p' => 0, 'max_p' => 1000 ]; }
+			public $wc_product_meta_lookup = 'wp_wc_product_meta_lookup';
+			public $terms              = 'wp_terms';
+			public $term_taxonomy      = 'wp_term_taxonomy';
+			public $term_relationships = 'wp_term_relationships';
+			public function get_row( $q, $o = null ) { return [ 'min_p' => 0, 'max_p' => 1000, 'min_price' => '0', 'max_price' => '1000' ]; }
 		};
 		// Category + Brand axes only; In Stock unusable (Woo hides OOS) so the
 		// render needs no stock-count stubs.

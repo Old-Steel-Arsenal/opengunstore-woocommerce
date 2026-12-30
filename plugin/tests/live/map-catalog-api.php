@@ -202,6 +202,7 @@ update_option( 'woocommerce_default_customer_address', 'base' );
 $check( 'with tax shown, a product without a MAP is found at its shown price', $has_id( $simple['no-map'][0], 48600, 48700 ) && ! $has_id( $simple['no-map'][0], 44199, 44199 ) );
 $check( 'with tax shown, so is one whose MAP is 0', $has_id( $zero, 48600, 48700 ) && ! $has_id( $zero, 44199, 44199 ) );
 $taxed = $call( '/catalog/product', array( 'id' => (string) $simple['cart'][0] ) );
+$check( 'with tax shown, a hidden product is found at its shown price', $has_id( $simple['cart'][0], 54778, 54780 ) && ! $has_id( $simple['cart'][0], 49799, 49799 ) && ! $has_id( $simple['cart'][0], 49278, 49280 ) );
 $check( 'with tax shown, a hidden price is the MAP plus tax', 54779 === ( $taxed['product']['variants'][0]['price']['amount'] ?? 0 ), wp_json_encode( $taxed['product']['price_range'] ?? null ) );
 WC_Tax::_delete_tax_rate( $rate );
 update_option( 'woocommerce_calc_taxes', $tax_before[0] );
@@ -238,7 +239,7 @@ foreach ( $var as $name => list( $id, $real, $shown ) ) {
 $check( 'store filter under the variable range misses it, inside finds it', ! $store( $parent, 60000, 61211 ) && $store( $parent, 61212, 61212 ) );
 $check( 'store price range of the variable product', array( 61212, 80000 ) === $range( array( $parent ) ), wp_json_encode( $range( array( $parent ) ) ) );
 $check( 'store price range over several, whatever its own filter', array( 44199, 80000 ) === $range( array( $simple['no-map'][0], $simple['cart'][0], $parent ), array( 'min_price' => '50000' ) ) );
-$check( 'store price range of a hidden grouped product is empty', array( -1, -1 ) === $range( array( $grouped_id ) ) );
+$check( 'store price range of a grouped product', array( 44199, 49799 ) === $range( array( $grouped_id ) ), wp_json_encode( $range( array( $grouped_id ) ) ) );
 $check( 'store price range keeps its currency', 'USD' === $get( '/products/collection-data', array( 'include' => array( $parent ), 'calculate_price_range' => true ) )['price_range']['currency_code'] );
 $count = static fn( int $id, int $at ): int => array_sum( array_map( 'intval', array_column( $get( '/products/collection-data', array( 'include' => array( $id ), 'min_price' => (string) $at, 'max_price' => (string) $at, 'calculate_stock_status_counts' => true ) )['stock_status_counts'], 'count' ) ) );
 $check( 'store counts filter on the shown price', 0 === $count( $simple['cart'][0], 44799 ) && 1 === $count( $simple['cart'][0], 49799 ) );
@@ -262,6 +263,70 @@ $sold_out = array( 'stock_status' => array( 'outofstock' ) );
 $check( 'store filter finds sold-out products when asked for them', $store( $gone_ids['no MAP'], 33300, 33300, $sold_out ) && $store( $gone_ids['MAP'], 33500, 33500, $sold_out ) && ! $store( $gone_ids['MAP'], 33400, 33400, $sold_out ) );
 $check( 'and not otherwise', ! $store( $gone_ids['no MAP'], 33300, 33300 ) && ! $store( $gone_ids['MAP'], 33500, 33500 ) );
 update_option( 'woocommerce_hide_out_of_stock_items', $hide_stock );
+
+// ── the shop's own price filter, sorting and sliders ────────────────────
+$shop = static function ( array $query, array $get = array() ) use ( $cat ): array {
+	$_GET = $get;
+	add_filter( 'woocommerce_enable_post_clause_filtering', '__return_true' );
+	add_filter( 'posts_clauses', array( WC()->query, 'price_filter_post_clauses' ), 10, 2 );
+	$found = ( new WP_Query( $query + array( 'post_type' => 'product', 'fields' => 'ids', 'posts_per_page' => -1, 'tax_query' => array( array( 'taxonomy' => 'product_cat', 'terms' => $cat ) ) ) ) )->posts;
+	remove_filter( 'posts_clauses', array( WC()->query, 'price_filter_post_clauses' ), 10 );
+	remove_filter( 'woocommerce_enable_post_clause_filtering', '__return_true' );
+	WC()->query->remove_ordering_args();
+	$_GET = array();
+	return array_map( 'intval', $found );
+};
+$at   = static fn( int $cents ): array => array( 'min_price' => $cents / 100, 'max_price' => $cents / 100 );
+foreach ( $simple as $name => list( $id, $real, $shown ) ) {
+	$check( "shop filter at the shown price finds $name", in_array( $id, $shop( array(), $at( $shown ) ), true ) );
+	$check( "shop filter at the real price misses $name", $real === $shown || ! in_array( $id, $shop( array(), $at( $real ) ), true ) );
+}
+$shown_of = array_column( $simple, 2, 0 ) + array( $parent => array( 61212, 80000 ), $grouped_id => array( 44199, 49799 ) );
+$sorted   = static function ( array $ids, string $order ) use ( $shown_of ): bool {
+	$prices = array();
+	foreach ( $ids as $id ) {
+		if ( isset( $shown_of[ $id ] ) ) {
+			$prices[] = is_array( $shown_of[ $id ] ) ? $shown_of[ $id ][ 'ASC' === $order ? 0 : 1 ] : $shown_of[ $id ];
+		}
+	}
+	$want = $prices;
+	'ASC' === $order ? sort( $want ) : rsort( $want );
+	return count( $shown_of ) === count( $prices ) && $want === $prices;
+};
+foreach ( array( 'ASC', 'DESC' ) as $order ) {
+	$check( "shop sorts by the shown price, $order", $sorted( $shop( WC()->query->get_catalog_ordering_args( 'price', $order ) ), $order ) );
+	$api = $get( '/products', array( 'category' => (string) $cat, 'per_page' => 100, 'orderby' => 'price', 'order' => strtolower( $order ) ) );
+	$check( "store sorts by the shown price, $order", $sorted( array_map( 'intval', array_column( $api, 'id' ) ), $order ) );
+}
+$block = static function ( array $ids ): array {
+	$data = wc_get_container()->get( \Automattic\WooCommerce\Internal\ProductFilters\FilterDataProvider::class )->with( wc_get_container()->get( \Automattic\WooCommerce\Internal\ProductFilters\QueryClauses::class ) );
+	return array_map( static fn( $p ) => (int) round( 100 * (float) $p ), array_values( $data->get_filtered_price( array( 'post_type' => 'product', 'post__in' => $ids ) ) ) );
+};
+$check( 'price filter block: slider range is the shown price', array( 49799, 49799 ) === $block( array( $simple['cart'][0] ) ), wp_json_encode( $block( array( $simple['cart'][0] ) ) ) );
+$check( 'price filter block: over a variable and a grouped product', array( 44199, 80000 ) === $block( array( $parent, $grouped_id ) ), wp_json_encode( $block( array( $parent, $grouped_id ) ) ) );
+$widget = $wpdb->get_row( apply_filters( 'woocommerce_price_filter_sql', "SELECT min( min_price ) as min_price, MAX( max_price ) as max_price FROM {$wpdb->wc_product_meta_lookup} WHERE product_id IN ( SELECT ID FROM {$wpdb->posts} WHERE ID IN ( {$simple['cart'][0]} ) )", array(), array() ) );
+$check( 'price filter widget: slider range is the shown price', 497.99 === (float) $widget->min_price && 497.99 === (float) $widget->max_price );
+$dearest = $make( new WC_Product_Simple(), 'ucpcheck dearest', '900000.10', '', '900100.10', '' );
+fcpf_forget_price_bounds();
+$check( 'filter sidebar: slider range is the shown price', 900101 === fcpf_price_bounds()['max'], wp_json_encode( fcpf_price_bounds() ) );
+fcpf_forget_price_bounds();
+$unpriced = $make( new WC_Product_Simple(), 'ucpcheck unpriced', '', '', '', '' );
+$check( 'a product without a price does not pull a range to 0', array( 44199, 49799 ) === $range( array( $unpriced, $simple['no-map'][0], $simple['cart'][0] ) ), wp_json_encode( $range( array( $unpriced, $simple['no-map'][0], $simple['cart'][0] ) ) ) );
+$own_map = new WC_Product_Grouped();
+$own_map->set_children( array( $simple['cart'][0], $simple['no-map'][0] ) );
+$own_map = $make( $own_map, 'ucpcheck grouped with a MAP', '', '', '900.00', '' );
+$check( "a grouped product's own MAP is not its price", array( 44199, 49799 ) === $range( array( $own_map ) ) && ! $store( $own_map, 80000, 90000 ), wp_json_encode( $range( array( $own_map ) ) ) );
+$p = wc_get_product( $lone_group );
+$p->set_stock_status( 'outofstock' );
+$p->save();
+update_option( 'woocommerce_hide_out_of_stock_items', 'yes' );
+$check( 'a sold-out grouped product is not found at its real price', ! $store( $lone_group, 44799, 44799, $sold_out ) && $store( $lone_group, 49799, 49799, $sold_out ) );
+update_option( 'woocommerce_hide_out_of_stock_items', $hide_stock );
+$words = new WP_Query( array( 'post_type' => 'product', 'orderby' => 'date', 's' => 'wc_product_meta_lookup.min_price', 'fields' => 'ids' ) );
+$check( 'a search for the column name is only a search', array() === $words->posts && '' === $wpdb->last_error, $wpdb->last_error );
+$staff = new \FflCore\Catalog\MapPriceQuery( '__return_true' );
+$as_is = array( 'where' => ' AND wc_product_meta_lookup.min_price > 1', 'orderby' => '', 'join' => '' );
+$check( 'staff queries keep real prices', $as_is === $staff->filter_clauses( $as_is ) );
 
 // ── what must not change ────────────────────────────────────────────────
 $check( 'a route in capitals is masked too', ! $leaks( $call( '/CATALOG/product', array( 'id' => (string) $simple['cart'][0] ) ), 44799 ) );

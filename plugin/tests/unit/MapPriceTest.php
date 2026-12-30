@@ -9,6 +9,7 @@ declare( strict_types=1 );
 
 use FflCore\Catalog\MapPrice;
 use FflCore\Catalog\MapCatalogApi;
+use FflCore\Catalog\MapPriceQuery;
 use FflCore\Dropship\ConsoleProxy;
 use FflCore\Tests\HttpRecorder;
 use PHPUnit\Framework\TestCase;
@@ -1097,18 +1098,10 @@ final class MapPriceTest extends TestCase {
 			}
 			$this->assertSame( 3, ffl_test_hook( 'woocommerce_variation_prices', 'filter_variation_prices' )['accepted_args'] );
 			$this->assertNotNull( ffl_test_hook( 'woocommerce_get_variation_prices_hash', 'filter_variation_prices_hash' ) );
-			$this->assertNotNull( ffl_test_hook( 'pre_get_posts', 'take_price_bounds' ) );
-			$this->assertSame( 2, ffl_test_hook( 'posts_clauses', 'filter_clauses' )['accepted_args'] );
 			$this->assertSame( 'r', $ucp->close( 'r', null, new MapFakeRoute( $route ) ) );
 			$this->assertSame( array(), $hooked(), "$route: nothing left behind" );
 		}
-		foreach ( array( '/wc/store/v1/products', '/wc/store/products/5', '/wc/store/v1/Products?type=variation', '/wc/store/v1/products/collection-data' ) as $route ) {
-			$ucp->open( null, null, new MapFakeRoute( $route ) );
-			$this->assertSame( array( 'pre_get_posts', 'posts_clauses' ), $hooked(), "$route: the query only" );
-			$ucp->close( null, null, new MapFakeRoute( $route ) );
-			$this->assertSame( array(), $hooked(), "$route: nothing left behind" );
-		}
-		foreach ( array( '/wc/store/v1/productsfoo', '/wc/ucp/v1/carts', '/wc/ucp/v1/carts/abc/cancel', '/wc/ucp/v1/checkout-sessions/abc', '/wc/store/v1/cart', '/wc/v3/products' ) as $route ) {
+		foreach ( array( '/wc/store/v1/products', '/wc/ucp/v1/carts', '/wc/ucp/v1/carts/abc/cancel', '/wc/ucp/v1/checkout-sessions/abc', '/wc/store/v1/cart', '/wc/v3/products' ) as $route ) {
 			$ucp->open( null, null, new MapFakeRoute( $route ) );
 			$this->assertSame( array(), $hooked(), "$route keeps the real price" );
 		}
@@ -1138,6 +1131,21 @@ final class MapPriceTest extends TestCase {
 		);
 	}
 
+	/** The SQL itself runs in tests/live/map-catalog-api.php. */
+	public function test_price_query_leaves_staff_and_queries_without_prices_alone(): void {
+		$priced = array( 'where' => ' AND wc_product_meta_lookup.`max_price` >= 5', 'orderby' => '', 'join' => '' );
+		$this->assertSame( $priced, ( new MapPriceQuery( static fn() => true ) )->filter_clauses( $priced ) );
+		$shop = new MapPriceQuery( static fn() => false );
+		foreach ( array( ' AND wc_product_meta_lookup.stock_status = 1', ' AND wp_wc_product_meta_lookup.min_price > 1', ' AND wc_product_meta_lookup.min_prices > 1', '' ) as $where ) {
+			$clauses = array( 'where' => $where, 'orderby' => 'post_date DESC', 'join' => 'j' );
+			$this->assertSame( $clauses, $shop->filter_clauses( $clauses ), $where );
+		}
+		$this->assertSame( array( 1 ), $shop->filter_block_range( array( 1 ), 'price', array() ), 'another plugin answered' );
+		$this->assertNull( $shop->filter_block_range( null, 'stock', array() ) );
+		$this->assertSame( array( 'a' => 1 ), $shop->filter_shortcode_query( array( 'a' => 1 ) ) );
+		$this->assertNotSame( array( 'a' => 1 ), ( new MapPriceQuery( static fn() => true ) )->filter_shortcode_query( array( 'a' => 1 ) ), 'staff lists are cached apart' );
+	}
+
 	// ─── Wiring ────────────────────────────────────────────────────────────────
 
 	public function test_register_wires_every_surface(): void {
@@ -1155,6 +1163,10 @@ final class MapPriceTest extends TestCase {
 		$this->assertSame( 3, ffl_test_hook( 'woocommerce_hydration_request_after_callbacks', 'filter_store_api_response' )['accepted_args'], 'block-theme hydration bypasses REST dispatch' );
 		$this->assertSame( 3, ffl_test_hook( 'rest_request_before_callbacks', 'open' )['accepted_args'] );
 		$this->assertSame( 3, ffl_test_hook( 'rest_request_after_callbacks', 'close' )['accepted_args'] );
+		$this->assertSame( array( PHP_INT_MAX, 2 ), array_values( array_intersect_key( ffl_test_hook( 'posts_clauses', 'filter_clauses' ), array( 'priority' => 0, 'accepted_args' => 0 ) ) ), 'after every clause of WooCommerce' );
+		$this->assertNotNull( ffl_test_hook( 'woocommerce_price_filter_sql', 'filter_widget_sql' ) );
+		$this->assertNotNull( ffl_test_hook( 'woocommerce_shortcode_products_query', 'filter_shortcode_query' ) );
+		$this->assertSame( 3, ffl_test_hook( 'woocommerce_pre_product_filter_data', 'filter_block_range' )['accepted_args'] );
 		$this->assertNotNull( ffl_test_hook( 'rest_api_init', 'register_route' ) );
 
 		$GLOBALS['__ffl_test_routes'] = array();
