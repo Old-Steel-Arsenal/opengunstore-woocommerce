@@ -1,0 +1,165 @@
+<?php
+/**
+ * Live check: MAP prices in WooCommerce's AI shopping catalog (/wc/ucp/v1) on a
+ * real WordPress + WooCommerce 11.4 or later, with the map module and UCP on.
+ *
+ * Not part of the PHPUnit suite. Run on a throwaway local site:
+ *
+ *   wp eval-file map-ucp-catalog.php
+ *
+ * Creates products, checks, then deletes them. Prints one line per check and
+ * exits non-zero on any failure.
+ */
+
+use FflCore\Catalog\MapPrice;
+
+$failures = 0;
+$check    = static function ( string $label, bool $ok, string $detail = '' ) use ( &$failures ) {
+	$failures += $ok ? 0 : 1;
+	WP_CLI::line( ( $ok ? 'PASS ' : 'FAIL ' ) . $label . ( $ok || '' === $detail ? '' : "  [$detail]" ) );
+};
+$call     = static function ( string $path, array $body, string $base = '/wc/ucp/v1' ) {
+	wp_set_current_user( 0 );
+	$request = new WP_REST_Request( 'POST', $base . $path );
+	$request->set_header( 'Content-Type', 'application/json' );
+	$request->set_header( 'Idempotency-Key', wp_generate_uuid4() );
+	$request->set_body( wp_json_encode( $body ) );
+	return json_decode( wp_json_encode( rest_do_request( $request )->get_data() ), true );
+};
+
+$made = array();
+$term = wp_insert_term( 'UCP check ' . wp_generate_password( 6, false ), 'product_cat' );
+$cat  = (int) $term['term_id'];
+$make = static function ( WC_Product $p, string $name, string $regular, string $sale, string $map, string $mode ) use ( &$made, $cat ): int {
+	$p->set_name( $name );
+	$p->set_status( 'publish' );
+	if ( ! $p instanceof WC_Product_Variation ) {
+		$p->set_category_ids( array( $cat ) );
+	}
+	if ( '' !== $regular ) {
+		$p->set_regular_price( $regular );
+		$p->set_sale_price( $sale );
+	}
+	if ( '' !== $map ) {
+		$p->update_meta_data( MapPrice::META_PRICE, $map );
+	}
+	if ( '' !== $mode ) {
+		$p->update_meta_data( MapPrice::META_MODE, $mode );
+	}
+	$made[] = $p->save();
+	return end( $made );
+};
+
+// name => [ id, real price, advertised price ], in cents.
+$simple = array();
+foreach (
+	array(
+		'minimum'      => array( '449.99', '', '499.99', MapPrice::MODE_MINIMUM, 44999, 49999 ),
+		'floor'        => array( '448.99', '', '498.99', 'Floor', 44899, 49899 ),
+		'cart'         => array( '447.99', '', '497.99', MapPrice::MODE_CART, 44799, 49799 ),
+		'email'        => array( '446.99', '', '496.99', MapPrice::MODE_EMAIL, 44699, 49699 ),
+		'call'         => array( '445.99', '', '495.99', MapPrice::MODE_CALL, 44599, 49599 ),
+		'always-map'   => array( '444.99', '', '494.99', MapPrice::MODE_ALWAYS, 44499, 49499 ),
+		'always-above' => array( '520.00', '', '493.99', MapPrice::MODE_ALWAYS, 52000, 52000 ),
+		'on-sale'      => array( '599.99', '443.99', '492.99', '', 44399, 49299 ),
+		'ignore'       => array( '442.99', '', '491.99', MapPrice::MODE_IGNORE, 44299, 44299 ),
+		'at-map'       => array( '490.99', '', '490.99', '', 49099, 49099 ),
+		'no-map'       => array( '441.99', '', '', '', 44199, 44199 ),
+	) as $name => list( $regular, $sale, $map, $mode, $real, $shown )
+) {
+	$simple[ $name ] = array( $make( new WC_Product_Simple(), "ucpcheck $name", $regular, $sale, $map, $mode ), $real, $shown );
+}
+
+$attribute = new WC_Product_Attribute();
+$attribute->set_name( 'Size' );
+$attribute->set_options( array( 'A', 'B', 'C' ) );
+$attribute->set_visible( true );
+$attribute->set_variation( true );
+$variable = new WC_Product_Variable();
+$variable->set_attributes( array( $attribute ) );
+$parent = $make( $variable, 'ucpcheck variable', '', '', '700.00', MapPrice::MODE_CART );
+$child  = static function ( string $size, string $price, string $map, string $mode ) use ( $make, $parent ): int {
+	$v = new WC_Product_Variation();
+	$v->set_parent_id( $parent );
+	$v->set_attributes( array( 'size' => $size ) );
+	return $make( $v, "ucpcheck $size", $price, '', $map, $mode );
+};
+$var    = array(
+	'inherits' => array( $child( 'A', '610.10', '', '' ), 61010, 70000 ),
+	'own-map'  => array( $child( 'B', '611.11', '800.00', '' ), 61111, 80000 ),
+	'visible'  => array( $child( 'C', '612.12', '', MapPrice::MODE_IGNORE ), 61212, 61212 ),
+);
+WC_Product_Variable::sync( $parent );
+
+$grouped = new WC_Product_Grouped();
+$grouped->set_children( array( $simple['cart'][0], $simple['no-map'][0] ) );
+$grouped_id = $make( $grouped, 'ucpcheck grouped', '', '', '', '' );
+
+$ids   = static fn( array $response ): array => array_map( 'intval', array_column( $response['products'] ?? array(), 'id' ) );
+$leaks = static function ( array $response, int $amount ): bool {
+	return 1 === preg_match( '/"amount":' . $amount . '\b/', (string) wp_json_encode( $response ) );
+};
+$price = static fn( int $min, int $max ): array => array( 'price' => array( 'min' => $min, 'max' => $max ), 'categories' => array( (string) $cat ) );
+
+// ── what each route shows ───────────────────────────────────────────────
+$search = $call( '/catalog/search', array( 'query' => 'ucpcheck', 'pagination' => array( 'limit' => 100 ) ) );
+$check( 'search finds every product', count( $simple ) + 2 === count( $ids( $search ) ), (string) count( $ids( $search ) ) );
+$by_id = array_column( $search['products'], null, 'id' );
+foreach ( $simple as $name => list( $id, $real, $shown ) ) {
+	$detail = $call( '/catalog/product', array( 'id' => (string) $id ) );
+	$lookup = $call( '/catalog/lookup', array( 'ids' => array( (string) $id ) ) );
+	$found  = $by_id[ $id ] ?? array();
+	$want   = array( $shown, $shown, $shown );
+	foreach ( array( 'search' => $found, 'product' => $detail['product'] ?? array(), 'lookup' => $lookup['products'][0] ?? array() ) as $route => $p ) {
+		$got = array( $p['price_range']['min']['amount'] ?? null, $p['price_range']['max']['amount'] ?? null, $p['variants'][0]['price']['amount'] ?? null );
+		$check( "$route $name shows $shown", $want === $got, wp_json_encode( $got ) );
+	}
+	if ( $real !== $shown ) {
+		$check( "$name: no list price, no real price", ! isset( $found['list_price_range'], $found['variants'][0]['list_price'] ) && ! $leaks( $detail, $real ) && ! $leaks( $lookup, $real ) && ! $leaks( $search, $real ) );
+	}
+}
+foreach ( array( 'product' => array( 'id' => (string) $parent ), 'lookup' => array( 'ids' => array( (string) $parent ) ) ) as $route => $body ) {
+	$response = $call( "/catalog/$route", $body );
+	$p        = $response['product'] ?? $response['products'][0] ?? array();
+	$check( "$route variable range 61212 to 80000", array( 61212, 80000 ) === array( $p['price_range']['min']['amount'] ?? 0, $p['price_range']['max']['amount'] ?? 0 ), wp_json_encode( $p['price_range'] ?? null ) );
+	$got = array_column( array_map( static fn( $v ) => array( (int) $v['id'], $v['price']['amount'] ), $p['variants'] ?? array() ), 1, 0 );
+	foreach ( $var as $name => list( $id, $real, $shown ) ) {
+		$check( "$route variation $name shows $shown", ( $got[ $id ] ?? 0 ) === $shown, wp_json_encode( $got ) );
+	}
+	$check( "$route variable does not leak", ! $leaks( $response, 61010 ) && ! $leaks( $response, 61111 ) );
+}
+$check( 'grouped shows the advertised range', ! $leaks( array( $by_id[ $grouped_id ] ?? array() ), 44799 ) );
+
+// ── the price filter ────────────────────────────────────────────────────
+foreach ( $simple as $name => list( $id, $real, $shown ) ) {
+	$check( "filter at the shown price finds $name", in_array( $id, $ids( $call( '/catalog/search', array( 'filters' => $price( $shown, $shown ) ) ) ), true ) );
+	if ( $real !== $shown ) {
+		$check( "filter at the real price misses $name", ! in_array( $id, $ids( $call( '/catalog/search', array( 'filters' => $price( $real, $real ) ) ) ), true ) );
+		$check( "filter up to 1 cent under the shown price misses $name", ! in_array( $id, $ids( $call( '/catalog/search', array( 'filters' => $price( 1, $shown - 1 ) ) ) ), true ) );
+		$check( "product filter at the real price misses $name", ! isset( $call( '/catalog/product', array( 'id' => (string) $id, 'filters' => $price( $real, $real ) ) )['product'] ) );
+		$check( "product filter at the shown price finds $name", isset( $call( '/catalog/product', array( 'id' => (string) $id, 'filters' => $price( $shown, $shown ) ) )['product'] ) );
+	}
+}
+$has_parent = static fn( int $min, int $max ): bool => in_array( $parent, $ids( $call( '/catalog/search', array( 'filters' => $price( $min, $max ) ) ) ), true );
+$check( 'filter under the variable range misses it', ! $has_parent( 60000, 61211 ) );
+$check( 'filter inside the variable range finds it', $has_parent( 61212, 61212 ) && $has_parent( 75000, 90000 ) );
+$check( 'filter above the variable range misses it', ! $has_parent( 80001, 90000 ) );
+$check( 'product filter on real variation prices finds none', ! isset( $call( '/catalog/product', array( 'id' => (string) $parent, 'filters' => $price( 61010, 61111 ) ) )['product'] ) );
+$in_range = $call( '/catalog/product', array( 'id' => (string) $parent, 'filters' => $price( 70000, 70000 ) ) );
+$check( 'product filter at a shown variation price finds that one', array( (string) $var['inherits'][0] ) === array_column( $in_range['product']['variants'] ?? array(), 'id' ), wp_json_encode( $in_range ) );
+$check( 'a hidden grouped product is left out of price searches', ! in_array( $grouped_id, $ids( $call( '/catalog/search', array( 'filters' => $price( 1, 100000 ) ) ) ), true ) );
+
+// ── what must not change ────────────────────────────────────────────────
+$check( 'a route in capitals is masked too', ! $leaks( $call( '/CATALOG/product', array( 'id' => (string) $simple['cart'][0] ) ), 44799 ) );
+$check( 'prices are real again after the request', '447.99' === wc_get_product( $simple['cart'][0] )->get_price() );
+$real_range = wc_get_product( $parent )->get_variation_prices();
+$check( 'variation prices are real again', 610.10 === (float) min( $real_range['price'] ), wp_json_encode( $real_range['price'] ) );
+$cart = $call( '/carts', array( 'line_items' => array( array( 'item' => array( 'id' => (string) $simple['cart'][0] ), 'quantity' => 1 ) ) ) );
+$check( 'the cart shows the real price', 44799 === ( $cart['line_items'][0]['item']['price'] ?? 0 ), substr( (string) wp_json_encode( $cart ), 0, 400 ) );
+
+foreach ( array_reverse( $made ) as $id ) {
+	wc_get_product( $id )->delete( true );
+}
+wp_delete_term( $cat, 'product_cat' );
+WP_CLI::line( $failures ? "$failures FAILED" : 'ALL PASS' );
+exit( $failures ? 1 : 0 );

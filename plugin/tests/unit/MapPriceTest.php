@@ -8,6 +8,7 @@
 declare( strict_types=1 );
 
 use FflCore\Catalog\MapPrice;
+use FflCore\Catalog\MapUcpCatalog;
 use FflCore\Dropship\ConsoleProxy;
 use FflCore\Tests\HttpRecorder;
 use PHPUnit\Framework\TestCase;
@@ -1065,6 +1066,60 @@ final class MapPriceTest extends TestCase {
 		$this->assertCount( 2, $GLOBALS['__ffl_test_mail'], 'an autofilled website field is ignored, the mail goes out' );
 	}
 
+	// ─── AI shopping catalog (UCP). Its SQL and WooCommerce's own output: tests/live/map-ucp-catalog.php ───
+
+	public function test_ucp_price_filters_hold_only_while_a_catalog_request_runs(): void {
+		ffl_test_reset_hooks();
+		$ucp     = new MapUcpCatalog();
+		$hooked  = static fn(): array => array_keys( array_filter( $GLOBALS['__ffl_test_hooks'] ) );
+		$getters = array();
+		foreach ( array( 'product', 'product_variation' ) as $type ) {
+			foreach ( array( 'price', 'regular_price', 'sale_price' ) as $prop ) {
+				$getters[] = "woocommerce_{$type}_get_$prop";
+			}
+		}
+		foreach ( array( '/wc/ucp/v1/catalog/search', '/wc/ucp/v1/catalog/lookup', '/wc/ucp/v1/CATALOG/product', '/wc/ucp/v2/catalog/search', '/wc/ucp/v1/feed' ) as $route ) {
+			$this->assertSame( 'r', $ucp->open( 'r', null, new MapFakeRoute( $route ) ) );
+			foreach ( $getters as $hook ) {
+				$this->assertSame( 2, ffl_test_hook( $hook, 'filter_price' )['accepted_args'] ?? 0, "$route $hook" );
+			}
+			$this->assertSame( 3, ffl_test_hook( 'woocommerce_variation_prices', 'filter_variation_prices' )['accepted_args'] );
+			$this->assertNotNull( ffl_test_hook( 'woocommerce_get_variation_prices_hash', 'filter_variation_prices_hash' ) );
+			$this->assertNotNull( ffl_test_hook( 'pre_get_posts', 'take_price_bounds' ) );
+			$this->assertSame( 2, ffl_test_hook( 'posts_clauses', 'filter_clauses' )['accepted_args'] );
+			$this->assertSame( 'r', $ucp->close( 'r', null, new MapFakeRoute( $route ) ) );
+			$this->assertSame( array(), $hooked(), "$route: nothing left behind" );
+		}
+		foreach ( array( '/wc/ucp/v1/carts', '/wc/ucp/v1/carts/abc/cancel', '/wc/ucp/v1/checkout-sessions/abc', '/wc/store/v1/cart', '/wc/v3/products' ) as $route ) {
+			$ucp->open( null, null, new MapFakeRoute( $route ) );
+			$this->assertSame( array(), $hooked(), "$route keeps the real price" );
+		}
+	}
+
+	public function test_ucp_price_getter_advertises_hidden_prices_only(): void {
+		$ucp = new MapUcpCatalog();
+		foreach ( MapPrice::MODES as $i => $mode ) {
+			$product = self::p( 70 + $i, '449.99', self::mode( $mode ) );
+			$this->assertSame( MapPrice::MODE_IGNORE === $mode ? '449.99' : '499.99', $ucp->filter_price( '449.99', $product ), $mode );
+		}
+		$this->assertSame( '499.99', $ucp->filter_price( '', self::p( 80, '449.99', self::MAP ) ), 'an empty sale price shows no discount' );
+		$this->assertSame( '550.00', $ucp->filter_price( '550.00', self::p( 81, '550.00', self::MAP ) ) );
+		$this->assertSame( '', $ucp->filter_price( '', self::p( 82, '', self::MAP ) ), 'no price' );
+	}
+
+	public function test_ucp_variation_price_list_advertises_hidden_variations_only(): void {
+		$GLOBALS['ffl_test_post_meta'][62]  = self::MAP;
+		$GLOBALS['__ffl_test_products'][63] = new MapFakeProduct( 63, '450', array(), 'variation', 62 );
+		$GLOBALS['__ffl_test_products'][64] = new MapFakeProduct( 64, '650', array(), 'variation', 62 );
+		$parent = new MapFakeProduct( 62, '450', self::MAP, 'variable', 0, array( 63, 64 ) );
+		$prices = array( 'price' => array( 63 => '450.00', 64 => '650.00' ), 'regular_price' => array( 63 => '480.00', 64 => '700.00' ), 'sale_price' => array( 63 => '450.00', 64 => '650.00' ) );
+		$ucp    = new MapUcpCatalog();
+		$this->assertSame(
+			array( 'price' => array( 63 => '499.99', 64 => '650.00' ), 'regular_price' => array( 63 => '499.99', 64 => '700.00' ), 'sale_price' => array( 63 => '499.99', 64 => '650.00' ) ),
+			$ucp->filter_variation_prices( $prices, $parent )
+		);
+	}
+
 	// ─── Wiring ────────────────────────────────────────────────────────────────
 
 	public function test_register_wires_every_surface(): void {
@@ -1080,6 +1135,8 @@ final class MapPriceTest extends TestCase {
 		$this->assertNotNull( ffl_test_hook( 'woocommerce_structured_data_product_offer', 'filter_structured_data_offer' ) );
 		$this->assertSame( 3, ffl_test_hook( 'rest_request_after_callbacks', 'filter_store_api_response' )['accepted_args'] );
 		$this->assertSame( 3, ffl_test_hook( 'woocommerce_hydration_request_after_callbacks', 'filter_store_api_response' )['accepted_args'], 'block-theme hydration bypasses REST dispatch' );
+		$this->assertSame( 3, ffl_test_hook( 'rest_request_before_callbacks', 'open' )['accepted_args'] );
+		$this->assertSame( 3, ffl_test_hook( 'rest_request_after_callbacks', 'close' )['accepted_args'] );
 		$this->assertNotNull( ffl_test_hook( 'rest_api_init', 'register_route' ) );
 
 		$GLOBALS['__ffl_test_routes'] = array();

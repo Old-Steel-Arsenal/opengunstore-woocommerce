@@ -37,6 +37,18 @@ if ( ! function_exists( 'add_filter' ) ) {
 	}
 }
 
+if ( ! function_exists( 'remove_filter' ) ) {
+	function remove_filter( string $hook, $callback, int $priority = 10 ): bool {
+		foreach ( $GLOBALS['__ffl_test_hooks'][ $hook ] ?? array() as $i => $row ) {
+			if ( $row['callback'] === $callback && $row['priority'] === $priority ) {
+				unset( $GLOBALS['__ffl_test_hooks'][ $hook ][ $i ] );
+				return true;
+			}
+		}
+		return false;
+	}
+}
+
 /** Test helper: forget every recorded registration. */
 function ffl_test_reset_hooks(): void {
 	$GLOBALS['__ffl_test_hooks'] = array();

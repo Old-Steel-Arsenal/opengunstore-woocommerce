@@ -50,6 +50,9 @@ defined( 'ABSPATH' ) || exit;
  * that has a hidden child is always shown as Show in cart, and so is a hidden
  * variation.
  *
+ * WooCommerce's AI shopping catalog (UCP) advertises the same price in every
+ * mode; its cart and checkout show the real one (class-map-ucp-catalog.php).
+ *
  * Staff never get a hidden price: wp-admin screens (and admin-ajax called from
  * them) and the authenticated wc/v3 / wc-analytics REST APIs see the real one.
  *
@@ -65,6 +68,7 @@ require_once dirname( __DIR__ ) . '/class-store-api-response.php';
 require_once __DIR__ . '/class-map-settings.php';
 require_once __DIR__ . '/class-map-rules.php';
 require_once __DIR__ . '/class-map-inquiry-log.php';
+require_once __DIR__ . '/class-map-ucp-catalog.php';
 require_once dirname( __DIR__ ) . '/crm/class-pos-inquiry.php';
 
 final class MapPrice {
@@ -125,6 +129,7 @@ final class MapPrice {
 		// interactivity state (woocommerce/products) by calling the controller
 		// directly, bypassing REST dispatch. This is its twin of the filter above.
 		add_filter( 'woocommerce_hydration_request_after_callbacks', array( $this, 'filter_store_api_response' ), 10, 3 );
+		( new MapUcpCatalog() )->register();
 		add_action( 'rest_api_init', array( $this, 'register_route' ) );
 		if ( is_admin() ) {
 			require_once FFL_CORE_DIR . 'admin/class-map-admin-page.php';
@@ -678,7 +683,8 @@ final class MapPrice {
 		return self::state( $product );
 	}
 
-	private static function money( int $cents ): string {
+	/** Pure: cents → a decimal string. */
+	public static function money( int $cents ): string {
 		return number_format( $cents / 100, 2, '.', '' );
 	}
 

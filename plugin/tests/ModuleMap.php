@@ -34,6 +34,7 @@ final class ModuleMap {
 			'includes/catalog/class-map-price.php',
 			'includes/catalog/class-map-rules.php',
 			'includes/catalog/class-map-inquiry-log.php',
+			'includes/catalog/class-map-ucp-catalog.php',
 			'admin/class-map-admin-page.php',
 		),
 		'ga4'           => array( 'includes/growth/analytics.php' ),
