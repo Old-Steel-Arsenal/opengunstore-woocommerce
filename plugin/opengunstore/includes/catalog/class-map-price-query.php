@@ -16,11 +16,14 @@ defined( 'ABSPATH' ) || exit;
  * holds the real ones: narrowing a price filter, or sorting next to a product of
  * known price, would tell a price the storefront hides.
  *
- * All of its product queries (shop, search, shortcodes, product blocks, the Store
- * API and the AI shopping catalog) name the table's min_price and max_price columns
+ * Its product queries (shop, search, shortcodes, the Product Collection block, the
+ * Store API and the AI shopping catalog) name the table's min_price and max_price columns
  * in posts_clauses. There, for shoppers, each column is replaced by the advertised
  * price of the products that have a MAP. WooCommerce's own conditions stay, so its
  * tax adjustment applies to them too.
+ *
+ * lazy: the old Products (Beta) block filters on the _price meta instead and is not
+ * covered; Product Collection replaced it. If a store uses it, rewrite that clause too.
  */
 final class MapPriceQuery {
 
