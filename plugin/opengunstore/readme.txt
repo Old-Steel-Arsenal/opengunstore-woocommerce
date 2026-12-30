@@ -25,6 +25,7 @@ Both are U.S. government public data.
 
 = 1.6.3 =
 * MAP pricing: WooCommerce's AI shopping catalog (UCP) shows the advertised price of a product whose price is hidden, and its price filter compares that price. Its cart and checkout show the real price, as the store's do.
+* MAP pricing: the Store API's price filter and price range use the advertised price too, and its product routes hide the price however the address is capitalised.
 
 = 1.6.2 =
 * Security: a WooCommerce REST key signs a request in only on the plugin's own POS routes.

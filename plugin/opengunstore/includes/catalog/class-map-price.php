@@ -51,7 +51,7 @@ defined( 'ABSPATH' ) || exit;
  * variation.
  *
  * WooCommerce's AI shopping catalog (UCP) advertises the same price in every
- * mode; its cart and checkout show the real one (class-map-ucp-catalog.php).
+ * mode; its cart and checkout show the real one (class-map-catalog-api.php).
  *
  * Staff never get a hidden price: wp-admin screens (and admin-ajax called from
  * them) and the authenticated wc/v3 / wc-analytics REST APIs see the real one.
@@ -68,7 +68,7 @@ require_once dirname( __DIR__ ) . '/class-store-api-response.php';
 require_once __DIR__ . '/class-map-settings.php';
 require_once __DIR__ . '/class-map-rules.php';
 require_once __DIR__ . '/class-map-inquiry-log.php';
-require_once __DIR__ . '/class-map-ucp-catalog.php';
+require_once __DIR__ . '/class-map-catalog-api.php';
 require_once dirname( __DIR__ ) . '/crm/class-pos-inquiry.php';
 
 final class MapPrice {
@@ -129,7 +129,7 @@ final class MapPrice {
 		// interactivity state (woocommerce/products) by calling the controller
 		// directly, bypassing REST dispatch. This is its twin of the filter above.
 		add_filter( 'woocommerce_hydration_request_after_callbacks', array( $this, 'filter_store_api_response' ), 10, 3 );
-		( new MapUcpCatalog() )->register();
+		( new MapCatalogApi() )->register();
 		add_action( 'rest_api_init', array( $this, 'register_route' ) );
 		if ( is_admin() ) {
 			require_once FFL_CORE_DIR . 'admin/class-map-admin-page.php';
@@ -705,9 +705,9 @@ final class MapPrice {
 		return \FflCore\StoreApiResponse::filter(
 			$response,
 			$request,
-			'#^/wc/store(?:/v\d+)?/(products|cart)(?:[/?]|$)#',
+			'#^/wc/store(?:/v\d+)?/(products|cart)(?:[/?]|$)#i', // WordPress matches routes case-insensitively.
 			static function ( array $data, array $m ): array {
-				if ( 'cart' === $m[1] ) {
+				if ( 'cart' === strtolower( $m[1] ) ) {
 					if ( isset( $data['cross_sells'] ) && is_array( $data['cross_sells'] ) ) {
 						$data['cross_sells'] = array_map( array( self::class, 'mask_store_product' ), $data['cross_sells'] );
 					}
