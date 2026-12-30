@@ -27,6 +27,7 @@ $call     = static function ( string $path, array $body, string $base = '/wc/ucp
 	return json_decode( wp_json_encode( rest_do_request( $request )->get_data() ), true );
 };
 
+global $wpdb;
 $made = array();
 $term = wp_insert_term( 'UCP check ' . wp_generate_password( 6, false ), 'product_cat' );
 $cat  = (int) $term['term_id'];
@@ -168,13 +169,37 @@ wc_get_product( end( $made ) )->delete( true );
 $made = array_slice( $made, 0, -2 );
 WC_Product_Variable::sync( $parent );
 
+// A MAP on a variation only: once that variation is hidden, the parent's row must not answer for it.
+$lone_variable = new WC_Product_Variable();
+$lone_variable->set_attributes( array( $attribute ) );
+$lone    = $make( $lone_variable, 'ucpcheck lone', '', '', '', '' );
+$lone_of = static function ( string $size, string $price, string $map ) use ( $make, $lone ): WC_Product {
+	$v = new WC_Product_Variation();
+	$v->set_parent_id( $lone );
+	$v->set_attributes( array( 'size' => $size ) );
+	return wc_get_product( $make( $v, "ucpcheck lone $size", $price, '', $map, '' ) );
+};
+$gone    = $lone_of( 'A', '300.00', '310.00' );
+$lone_of( 'B', '', '' );
+WC_Product_Variable::sync( $lone );
+$gone->set_stock_status( 'outofstock' );
+$gone->save();
+update_post_meta( $lone, '_stock_status', 'instock' );
+$wpdb->update( $wpdb->wc_product_meta_lookup, array( 'min_price' => 300, 'max_price' => 300, 'stock_status' => 'instock' ), array( 'product_id' => $lone ) );
+wp_remove_object_terms( $lone, 'outofstock', 'product_visibility' );
+update_option( 'woocommerce_hide_out_of_stock_items', 'yes' );
+$check( "a hidden variation's real price is not matched through its parent", ! $has_id( $lone, 30000, 30000 ) && $call( '/catalog/search', array( 'filters' => $price( 30000, 30000 ) ) )['pagination'] === array( 'has_next_page' => false ) );
+update_option( 'woocommerce_hide_out_of_stock_items', $hide_before );
+
 // A shop that shows prices with a tax they are stored without.
+$zero       = $make( new WC_Product_Simple(), 'ucpcheck zero MAP', '441.99', '', '0', '' );
 $tax_before = array( get_option( 'woocommerce_calc_taxes' ), get_option( 'woocommerce_tax_display_shop' ), get_option( 'woocommerce_default_customer_address' ) );
 $rate       = WC_Tax::_insert_tax_rate( array( 'tax_rate' => '10.0000', 'tax_rate_name' => 'T', 'tax_rate_country' => '', 'tax_rate_state' => '', 'tax_rate_priority' => 1, 'tax_rate_compound' => 0, 'tax_rate_shipping' => 0, 'tax_rate_order' => 1, 'tax_rate_class' => '' ) );
 update_option( 'woocommerce_calc_taxes', 'yes' );
 update_option( 'woocommerce_tax_display_shop', 'incl' );
 update_option( 'woocommerce_default_customer_address', 'base' );
 $check( 'with tax shown, a product without a MAP is found at its shown price', $has_id( $simple['no-map'][0], 48600, 48700 ) && ! $has_id( $simple['no-map'][0], 44199, 44199 ) );
+$check( 'with tax shown, so is one whose MAP is 0', $has_id( $zero, 48600, 48700 ) && ! $has_id( $zero, 44199, 44199 ) );
 $taxed = $call( '/catalog/product', array( 'id' => (string) $simple['cart'][0] ) );
 $check( 'with tax shown, a hidden price is the MAP plus tax', 54779 === ( $taxed['product']['variants'][0]['price']['amount'] ?? 0 ), wp_json_encode( $taxed['product']['price_range'] ?? null ) );
 WC_Tax::_delete_tax_rate( $rate );

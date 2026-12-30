@@ -201,7 +201,7 @@ final class MapUcpCatalog {
 	 * a MAP, the advertised price for the rest. Ranges overlap as in WooCommerce's
 	 * filter: a variable product matches when its price span does.
 	 *
-	 * lazy: a product with a MAP is compared as stored. A shop that stores prices
+	 * lazy: a product with a MAP, and a grouped one with a hidden child, is compared as stored. A shop that stores prices
 	 * without tax and shows them with it (or the reverse) needs those bounds adjusted
 	 * per tax class, as WooCommerce's ProductQuery does for the others.
 	 *
@@ -226,7 +226,7 @@ final class MapUcpCatalog {
 		// Products with a MAP of their own or on a variation, read once for the query.
 		$mapped     = "{$wpdb->posts}.ID IN ( SELECT IF( mp.post_type = 'product_variation', mp.post_parent, mp.ID )
 			FROM {$wpdb->postmeta} mm JOIN {$wpdb->posts} mp ON mp.ID = mm.post_id
-			WHERE mm.meta_key = '" . MapPrice::META_PRICE . "' AND mm.meta_value <> '' )";
+			WHERE mm.meta_key = '" . MapPrice::META_PRICE . "' AND CAST( mm.meta_value AS DECIMAL(19,4) ) > 0 )";
 		$advertised = '';
 		foreach ( $bounds as $bound => $amount ) {
 			$advertised .= self::bound_sql( 'min' === $bound, self::amount( $amount ) );
@@ -277,13 +277,15 @@ final class MapUcpCatalog {
 		$in_stock   = 'yes' === get_option( 'woocommerce_hide_out_of_stock_items' ) ? "AND l.stock_status <> 'outofstock'" : '';
 		$variations = "SELECT 1 FROM {$wpdb->posts} v JOIN {$wpdb->wc_product_meta_lookup} l ON l.product_id = v.ID $priced
 			WHERE v.post_parent = {$wpdb->posts}.ID AND v.post_type = 'product_variation' AND v.post_status = 'publish' $in_stock";
+		// A variable product's own row holds its variations' real prices, so it never stands in for them.
+		$childless  = "NOT EXISTS ( SELECT 1 FROM {$wpdb->posts} c WHERE c.post_parent = {$wpdb->posts}.ID AND c.post_type = 'product_variation' )";
 		$own        = "SELECT 1 FROM {$wpdb->wc_product_meta_lookup} l $priced WHERE l.product_id = {$wpdb->posts}.ID";
 		$column     = $is_min ? 'l.max_price' : 'l.min_price';
 		$test       = $is_min ? ' >= %f' : ' <= %f';
 		$of_child   = self::advertised_sql( $column, 'v.ID', 'v.post_parent' ) . $test;
 		$of_own     = self::advertised_sql( $column, "{$wpdb->posts}.ID" ) . $test;
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Built above from table and column names; $of_child and $of_own hold one %f each.
-		return $wpdb->prepare( " AND ( EXISTS ( $variations AND $of_child ) OR ( NOT EXISTS ( $variations ) AND EXISTS ( $own AND $of_own ) ) ) ", $amount, $amount );
+		return $wpdb->prepare( " AND ( EXISTS ( $variations AND $of_child ) OR ( $childless AND EXISTS ( $own AND $of_own ) ) ) ", $amount, $amount );
 	}
 
 	/**
