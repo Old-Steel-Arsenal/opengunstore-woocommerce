@@ -1,11 +1,12 @@
 <?php
 /**
- * Live check: MAP prices in WooCommerce's AI shopping catalog (/wc/ucp/v1) on a
+ * Live check: MAP prices in WooCommerce's AI shopping catalog (/wc/ucp/v1) and
+ * the Store API's product routes (/wc/store/v1/products) on a
  * real WordPress + WooCommerce 11.4 or later, with the map module and UCP on.
  *
  * Not part of the PHPUnit suite. Run on a throwaway local site:
  *
- *   wp eval-file map-ucp-catalog.php
+ *   wp eval-file map-catalog-api.php
  *
  * Creates products, checks, then deletes them. Prints one line per check and
  * exits non-zero on any failure.
@@ -206,6 +207,47 @@ WC_Tax::_delete_tax_rate( $rate );
 update_option( 'woocommerce_calc_taxes', $tax_before[0] );
 update_option( 'woocommerce_tax_display_shop', $tax_before[1] );
 update_option( 'woocommerce_default_customer_address', $tax_before[2] );
+
+// ── the Store API ───────────────────────────────────────────────────────
+$get   = static function ( string $path, array $query ) {
+	wp_set_current_user( 0 );
+	$request = new WP_REST_Request( 'GET', '/wc/store/v1' . $path );
+	$request->set_query_params( $query );
+	return json_decode( wp_json_encode( rest_do_request( $request )->get_data() ), true );
+};
+$store = static fn( int $id, int $min, int $max, array $more = array() ): bool => in_array( $id, array_map( 'intval', array_column( $get( '/products', array( 'include' => array( $id ), 'min_price' => (string) $min, 'max_price' => (string) $max ) + $more ), 'id' ) ), true );
+$range = static function ( array $include, array $more = array() ) use ( $get ): array {
+	$r = $get( '/products/collection-data', array( 'include' => $include, 'calculate_price_range' => true ) + $more )['price_range'] ?? array();
+	return array( (int) ( $r['min_price'] ?? -1 ), (int) ( $r['max_price'] ?? -1 ) );
+};
+foreach ( $simple as $name => list( $id, $real, $shown ) ) {
+	$check( "store filter at the shown price finds $name", $store( $id, $shown, $shown ) );
+	$check( "store price range of $name is the shown price", array( $shown, $shown ) === $range( array( $id ) ), wp_json_encode( $range( array( $id ) ) ) );
+	if ( $real !== $shown ) {
+		$check( "store filter at the real price misses $name", ! $store( $id, $real, $real ) );
+		$check( "store route in capitals hides $name", (string) $shown === $get( "/Products/$id", array() )['prices']['price'] && (string) $shown === ( $get( '/PRODUCTS', array( 'include' => array( $id ) ) )[0]['prices']['price'] ?? '' ) );
+		$check( "store routes in capitals filter and range on the shown price of $name", array() === $get( '/PRODUCTS', array( 'include' => array( $id ), 'min_price' => (string) $real, 'max_price' => (string) $real ) ) && (string) $shown === ( $get( '/products/Collection-Data', array( 'include' => array( $id ), 'calculate_price_range' => true ) )['price_range']['min_price'] ?? '' ) );
+	}
+}
+foreach ( $var as $name => list( $id, $real, $shown ) ) {
+	$as_variation = array( 'type' => 'variation' );
+	$check( "store filter at the shown price finds variation $name", $store( $id, $shown, $shown, $as_variation ) );
+	$check( "store filter at the real price misses variation $name", $real === $shown || ! $store( $id, $real, $real, $as_variation ) );
+	$check( "store price range of variation $name", array( $shown, $shown ) === $range( array( $id ), $as_variation ), wp_json_encode( $range( array( $id ), $as_variation ) ) );
+}
+$check( 'store filter under the variable range misses it, inside finds it', ! $store( $parent, 60000, 61211 ) && $store( $parent, 61212, 61212 ) );
+$check( 'store price range of the variable product', array( 61212, 80000 ) === $range( array( $parent ) ), wp_json_encode( $range( array( $parent ) ) ) );
+$check( 'store price range over several, whatever its own filter', array( 44199, 80000 ) === $range( array( $simple['no-map'][0], $simple['cart'][0], $parent ), array( 'min_price' => '50000' ) ) );
+$check( 'store price range of a hidden grouped product is empty', array( -1, -1 ) === $range( array( $grouped_id ) ) );
+$check( 'store price range keeps its currency', 'USD' === $get( '/products/collection-data', array( 'include' => array( $parent ), 'calculate_price_range' => true ) )['price_range']['currency_code'] );
+$count = static fn( int $id, int $at ): int => array_sum( array_map( 'intval', array_column( $get( '/products/collection-data', array( 'include' => array( $id ), 'min_price' => (string) $at, 'max_price' => (string) $at, 'calculate_stock_status_counts' => true ) )['stock_status_counts'], 'count' ) ) );
+$check( 'store counts filter on the shown price', 0 === $count( $simple['cart'][0], 44799 ) && 1 === $count( $simple['cart'][0], 49799 ) );
+$sold = new WC_Product_Grouped();
+$sold->set_children( array( $simple['cart'][0] ) );
+$lone_group = $make( $sold, 'ucpcheck grouped, one child', '', '', '', '' );
+$check( 'store counts and filter do the same for a grouped product', array( 0, 1 ) === array( $count( $lone_group, 44799 ), $count( $lone_group, 49799 ) ) && ! $store( $lone_group, 44799, 44799 ) && $store( $lone_group, 49799, 49799 ), $count( $lone_group, 44799 ) . ' ' . $count( $lone_group, 49799 ) );
+$junk = $get( '/products', array( 'include' => array( $simple['cart'][0] ), 'min_price' => '44799x', 'max_price' => '44799x' ) );
+$check( 'a bound with a letter does not reach the real price', ! in_array( $simple['cart'][0], array_column( $junk, 'id' ), true ), wp_json_encode( $junk ) );
 
 // ── what must not change ────────────────────────────────────────────────
 $check( 'a route in capitals is masked too', ! $leaks( $call( '/CATALOG/product', array( 'id' => (string) $simple['cart'][0] ) ), 44799 ) );

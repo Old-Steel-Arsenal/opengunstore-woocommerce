@@ -8,7 +8,7 @@
 declare( strict_types=1 );
 
 use FflCore\Catalog\MapPrice;
-use FflCore\Catalog\MapUcpCatalog;
+use FflCore\Catalog\MapCatalogApi;
 use FflCore\Dropship\ConsoleProxy;
 use FflCore\Tests\HttpRecorder;
 use PHPUnit\Framework\TestCase;
@@ -670,6 +670,18 @@ final class MapPriceTest extends TestCase {
 		$this->assertSame( '44999', $res->get_data()[0]['prices']->price, 'a different route that only starts with "products" is left alone' );
 	}
 
+	public function test_store_api_route_in_capitals_is_masked(): void {
+		self::p( 36, '449.99', self::MAP );
+		foreach ( array( '/wc/store/v1/Products/36', '/WC/STORE/V1/PRODUCTS/36' ) as $route ) {
+			$res = new WP_REST_Response( self::store_item( 36, '44999' ) );
+			self::shop()->filter_store_api_response( $res, null, new MapFakeRoute( $route ) );
+			$this->assertSame( '49999', $res->get_data()['prices']->price, $route );
+		}
+		$cart = array( 'cross_sells' => array( self::store_item( 36, '44999' ) ) );
+		$out  = self::shop()->filter_store_api_response( new WP_REST_Response( $cart ), null, new MapFakeRoute( '/wc/store/v1/CART' ) )->get_data();
+		$this->assertSame( '49999', $out['cross_sells'][0]['prices']->price );
+	}
+
 	public function test_store_api_variable_price_range(): void {
 		$GLOBALS['ffl_test_post_meta'][30] = self::MAP;
 		$GLOBALS['__ffl_test_products'][31] = new MapFakeProduct( 31, '450', array(), 'variation', 30 );
@@ -1066,11 +1078,11 @@ final class MapPriceTest extends TestCase {
 		$this->assertCount( 2, $GLOBALS['__ffl_test_mail'], 'an autofilled website field is ignored, the mail goes out' );
 	}
 
-	// ─── AI shopping catalog (UCP). Its SQL and WooCommerce's own output: tests/live/map-ucp-catalog.php ───
+	// ─── AI shopping catalog (UCP). Its SQL and WooCommerce's own output: tests/live/map-catalog-api.php ───
 
 	public function test_ucp_price_filters_hold_only_while_a_catalog_request_runs(): void {
 		ffl_test_reset_hooks();
-		$ucp     = new MapUcpCatalog();
+		$ucp     = new MapCatalogApi();
 		$hooked  = static fn(): array => array_keys( array_filter( $GLOBALS['__ffl_test_hooks'] ) );
 		$getters = array();
 		foreach ( array( 'product', 'product_variation' ) as $type ) {
@@ -1090,14 +1102,20 @@ final class MapPriceTest extends TestCase {
 			$this->assertSame( 'r', $ucp->close( 'r', null, new MapFakeRoute( $route ) ) );
 			$this->assertSame( array(), $hooked(), "$route: nothing left behind" );
 		}
-		foreach ( array( '/wc/ucp/v1/carts', '/wc/ucp/v1/carts/abc/cancel', '/wc/ucp/v1/checkout-sessions/abc', '/wc/store/v1/cart', '/wc/v3/products' ) as $route ) {
+		foreach ( array( '/wc/store/v1/products', '/wc/store/products/5', '/wc/store/v1/Products?type=variation', '/wc/store/v1/products/collection-data' ) as $route ) {
+			$ucp->open( null, null, new MapFakeRoute( $route ) );
+			$this->assertSame( array( 'pre_get_posts', 'posts_clauses' ), $hooked(), "$route: the query only" );
+			$ucp->close( null, null, new MapFakeRoute( $route ) );
+			$this->assertSame( array(), $hooked(), "$route: nothing left behind" );
+		}
+		foreach ( array( '/wc/store/v1/productsfoo', '/wc/ucp/v1/carts', '/wc/ucp/v1/carts/abc/cancel', '/wc/ucp/v1/checkout-sessions/abc', '/wc/store/v1/cart', '/wc/v3/products' ) as $route ) {
 			$ucp->open( null, null, new MapFakeRoute( $route ) );
 			$this->assertSame( array(), $hooked(), "$route keeps the real price" );
 		}
 	}
 
 	public function test_ucp_price_getter_advertises_hidden_prices_only(): void {
-		$ucp = new MapUcpCatalog();
+		$ucp = new MapCatalogApi();
 		foreach ( MapPrice::MODES as $i => $mode ) {
 			$product = self::p( 70 + $i, '449.99', self::mode( $mode ) );
 			$this->assertSame( MapPrice::MODE_IGNORE === $mode ? '449.99' : '499.99', $ucp->filter_price( '449.99', $product ), $mode );
@@ -1113,7 +1131,7 @@ final class MapPriceTest extends TestCase {
 		$GLOBALS['__ffl_test_products'][64] = new MapFakeProduct( 64, '650', array(), 'variation', 62 );
 		$parent = new MapFakeProduct( 62, '450', self::MAP, 'variable', 0, array( 63, 64 ) );
 		$prices = array( 'price' => array( 63 => '450.00', 64 => '650.00' ), 'regular_price' => array( 63 => '480.00', 64 => '700.00' ), 'sale_price' => array( 63 => '450.00', 64 => '650.00' ) );
-		$ucp    = new MapUcpCatalog();
+		$ucp    = new MapCatalogApi();
 		$this->assertSame(
 			array( 'price' => array( 63 => '499.99', 64 => '650.00' ), 'regular_price' => array( 63 => '499.99', 64 => '700.00' ), 'sale_price' => array( 63 => '499.99', 64 => '650.00' ) ),
 			$ucp->filter_variation_prices( $prices, $parent )
