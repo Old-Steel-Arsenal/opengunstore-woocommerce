@@ -147,7 +147,40 @@ $check( 'filter above the variable range misses it', ! $has_parent( 80001, 90000
 $check( 'product filter on real variation prices finds none', ! isset( $call( '/catalog/product', array( 'id' => (string) $parent, 'filters' => $price( 61010, 61111 ) ) )['product'] ) );
 $in_range = $call( '/catalog/product', array( 'id' => (string) $parent, 'filters' => $price( 70000, 70000 ) ) );
 $check( 'product filter at a shown variation price finds that one', array( (string) $var['inherits'][0] ) === array_column( $in_range['product']['variants'] ?? array(), 'id' ), wp_json_encode( $in_range ) );
-$check( 'a hidden grouped product is left out of price searches', ! in_array( $grouped_id, $ids( $call( '/catalog/search', array( 'filters' => $price( 1, 100000 ) ) ) ), true ) );
+$has_id = static fn( int $id, int $min, int $max ): bool => in_array( $id, $ids( $call( '/catalog/search', array( 'filters' => $price( $min, $max ), 'pagination' => array( 'limit' => 100 ) ) ) ), true );
+$check( 'filter inside the grouped range (44199 to 49799) finds it', $has_id( $grouped_id, 40000, 50000 ) && $has_id( $grouped_id, 49799, 49799 ) );
+$check( 'filter outside the grouped range misses it', ! $has_id( $grouped_id, 1, 44198 ) && ! $has_id( $grouped_id, 49800, 60000 ) );
+
+// A variation the shop does not show, or with no price, must not match for its parent.
+$oos = $child( 'A', '300.00', '310.00', '' );
+$v   = wc_get_product( $oos );
+$v->set_stock_status( 'outofstock' );
+$v->save();
+$child( 'B', '', '305.00', '' );
+$hide_before = get_option( 'woocommerce_hide_out_of_stock_items' );
+update_option( 'woocommerce_hide_out_of_stock_items', 'yes' );
+$check( 'a variation out of stock and hidden, or without a price, does not match', ! $has_id( $parent, 1, 35000 ) );
+update_option( 'woocommerce_hide_out_of_stock_items', 'no' );
+$check( 'an out-of-stock variation the shop shows matches at its shown price', $has_id( $parent, 31000, 31000 ) && ! $has_id( $parent, 30000, 30000 ) );
+update_option( 'woocommerce_hide_out_of_stock_items', $hide_before );
+wc_get_product( $oos )->delete( true );
+wc_get_product( end( $made ) )->delete( true );
+$made = array_slice( $made, 0, -2 );
+WC_Product_Variable::sync( $parent );
+
+// A shop that shows prices with a tax they are stored without.
+$tax_before = array( get_option( 'woocommerce_calc_taxes' ), get_option( 'woocommerce_tax_display_shop' ), get_option( 'woocommerce_default_customer_address' ) );
+$rate       = WC_Tax::_insert_tax_rate( array( 'tax_rate' => '10.0000', 'tax_rate_name' => 'T', 'tax_rate_country' => '', 'tax_rate_state' => '', 'tax_rate_priority' => 1, 'tax_rate_compound' => 0, 'tax_rate_shipping' => 0, 'tax_rate_order' => 1, 'tax_rate_class' => '' ) );
+update_option( 'woocommerce_calc_taxes', 'yes' );
+update_option( 'woocommerce_tax_display_shop', 'incl' );
+update_option( 'woocommerce_default_customer_address', 'base' );
+$check( 'with tax shown, a product without a MAP is found at its shown price', $has_id( $simple['no-map'][0], 48600, 48700 ) && ! $has_id( $simple['no-map'][0], 44199, 44199 ) );
+$taxed = $call( '/catalog/product', array( 'id' => (string) $simple['cart'][0] ) );
+$check( 'with tax shown, a hidden price is the MAP plus tax', 54779 === ( $taxed['product']['variants'][0]['price']['amount'] ?? 0 ), wp_json_encode( $taxed['product']['price_range'] ?? null ) );
+WC_Tax::_delete_tax_rate( $rate );
+update_option( 'woocommerce_calc_taxes', $tax_before[0] );
+update_option( 'woocommerce_tax_display_shop', $tax_before[1] );
+update_option( 'woocommerce_default_customer_address', $tax_before[2] );
 
 // ── what must not change ────────────────────────────────────────────────
 $check( 'a route in capitals is masked too', ! $leaks( $call( '/CATALOG/product', array( 'id' => (string) $simple['cart'][0] ) ), 44799 ) );

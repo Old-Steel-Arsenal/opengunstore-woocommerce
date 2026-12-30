@@ -197,12 +197,13 @@ final class MapUcpCatalog {
 	}
 
 	/**
-	 * `posts_clauses`: the price filter, on advertised prices. Ranges overlap as in
-	 * WooCommerce's own filter: a variable product matches when its price span does.
+	 * `posts_clauses`: the price filter. WooCommerce's own for every product without
+	 * a MAP, the advertised price for the rest. Ranges overlap as in WooCommerce's
+	 * filter: a variable product matches when its price span does.
 	 *
-	 * lazy: compares the prices as stored. A shop that stores prices without tax and
-	 * shows them with it (or the reverse) needs the bounds adjusted per tax class,
-	 * as WooCommerce's ProductQuery does.
+	 * lazy: a product with a MAP is compared as stored. A shop that stores prices
+	 * without tax and shows them with it (or the reverse) needs those bounds adjusted
+	 * per tax class, as WooCommerce's ProductQuery does for the others.
 	 *
 	 * @param mixed $clauses
 	 * @param mixed $query WP_Query.
@@ -213,30 +214,70 @@ final class MapUcpCatalog {
 		if ( ! is_array( $bounds ) ) {
 			return $clauses;
 		}
+		global $wpdb;
+		// WooCommerce's price clause, asked of a query that carries only the bounds.
+		$plain = new \WP_Query();
 		foreach ( $bounds as $bound => $amount ) {
-			$clauses['where'] .= self::bound_sql( 'min' === $bound, (float) $amount / ( 10 ** wc_get_price_decimals() ) );
+			$plain->set( $bound . '_price', $amount );
 		}
-		// A grouped product's children are not reachable in SQL. One with a hidden
-		// price is left out of price-filtered searches.
-		// lazy: loads every grouped product; fine for the few a gun store sells.
-		$grouped = array();
-		foreach ( wc_get_products( array( 'type' => 'grouped', 'status' => 'publish', 'limit' => -1 ) ) as $product ) {
-			if ( null !== $this->hidden_state( $product ) ) {
-				$grouped[] = $product->get_id();
-			}
+		$core            = ( new \Automattic\WooCommerce\StoreApi\Utilities\ProductQuery() )->add_query_clauses( array( 'where' => '', 'join' => $clauses['join'] ), $plain );
+		$clauses['join'] = $core['join'];
+
+		// Products with a MAP of their own or on a variation, read once for the query.
+		$mapped     = "{$wpdb->posts}.ID IN ( SELECT IF( mp.post_type = 'product_variation', mp.post_parent, mp.ID )
+			FROM {$wpdb->postmeta} mm JOIN {$wpdb->posts} mp ON mp.ID = mm.post_id
+			WHERE mm.meta_key = '" . MapPrice::META_PRICE . "' AND mm.meta_value <> '' )";
+		$advertised = '';
+		foreach ( $bounds as $bound => $amount ) {
+			$advertised .= self::bound_sql( 'min' === $bound, self::amount( $amount ) );
 		}
-		if ( $grouped ) {
-			$clauses['where'] .= " AND {$GLOBALS['wpdb']->posts}.ID NOT IN (" . implode( ',', array_map( 'intval', $grouped ) ) . ')';
-		}
+
+		list( $hidden, $matching ) = $this->grouped_ids( $bounds );
+		$clauses['where']         .= " AND ( ( {$wpdb->posts}.ID NOT IN ( $hidden ) AND ( ( NOT $mapped {$core['where']} ) OR ( $mapped $advertised ) ) ) OR {$wpdb->posts}.ID IN ( $matching ) ) ";
 		return $clauses;
 	}
 
-	/** One bound, against the product's own price or, for a variable product, its published variations'. */
+	/** Minor units, as the request states a bound, → a price as stored. */
+	private static function amount( $minor_units ): float {
+		return (float) $minor_units / ( 10 ** wc_get_price_decimals() );
+	}
+
+	/**
+	 * The grouped products with a hidden child, whose children SQL cannot reach, and
+	 * those of them whose advertised range overlaps the bounds.
+	 *
+	 * lazy: loads every grouped product; fine for the few a gun store sells.
+	 *
+	 * @return array{0:string,1:string} Two id lists for IN ( ); 0 stands for none.
+	 */
+	private function grouped_ids( array $bounds ): array {
+		$hidden   = array( 0 );
+		$matching = array( 0 );
+		foreach ( wc_get_products( array( 'type' => 'grouped', 'status' => 'publish', 'limit' => -1 ) ) as $product ) {
+			$state = $this->hidden_state( $product );
+			if ( null === $state ) {
+				continue;
+			}
+			$hidden[] = $product->get_id();
+			if ( ( ! isset( $bounds['min'] ) || $state['high'] >= round( self::amount( $bounds['min'] ) * 100 ) )
+				&& ( ! isset( $bounds['max'] ) || $state['low'] <= round( self::amount( $bounds['max'] ) * 100 ) ) ) {
+				$matching[] = $product->get_id();
+			}
+		}
+		return array( implode( ',', $hidden ), implode( ',', $matching ) );
+	}
+
+	/**
+	 * One bound, against the product's own price or, for a variable product, those of
+	 * the variations the shop shows. A product with no price matches no filter.
+	 */
 	private static function bound_sql( bool $is_min, float $amount ): string {
 		global $wpdb;
-		$variations = "SELECT 1 FROM {$wpdb->posts} v JOIN {$wpdb->wc_product_meta_lookup} l ON l.product_id = v.ID
-			WHERE v.post_parent = {$wpdb->posts}.ID AND v.post_type = 'product_variation' AND v.post_status = 'publish'";
-		$own        = "SELECT 1 FROM {$wpdb->wc_product_meta_lookup} l WHERE l.product_id = {$wpdb->posts}.ID";
+		$priced     = "JOIN {$wpdb->postmeta} lp ON lp.post_id = l.product_id AND lp.meta_key = '_price' AND lp.meta_value <> ''";
+		$in_stock   = 'yes' === get_option( 'woocommerce_hide_out_of_stock_items' ) ? "AND l.stock_status <> 'outofstock'" : '';
+		$variations = "SELECT 1 FROM {$wpdb->posts} v JOIN {$wpdb->wc_product_meta_lookup} l ON l.product_id = v.ID $priced
+			WHERE v.post_parent = {$wpdb->posts}.ID AND v.post_type = 'product_variation' AND v.post_status = 'publish' $in_stock";
+		$own        = "SELECT 1 FROM {$wpdb->wc_product_meta_lookup} l $priced WHERE l.product_id = {$wpdb->posts}.ID";
 		$column     = $is_min ? 'l.max_price' : 'l.min_price';
 		$test       = $is_min ? ' >= %f' : ' <= %f';
 		$of_child   = self::advertised_sql( $column, 'v.ID', 'v.post_parent' ) . $test;
